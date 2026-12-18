@@ -1,11 +1,10 @@
-using System.Reflection;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Threading;
+using System.Reflection;
 using System.Windows.Forms;
 using NUnit.Framework;
 using QuickData.Core;
@@ -258,18 +257,35 @@ namespace QuickData.Plugin.Tests
 
         internal static readonly VehicleParams Rtl = new VehicleParams(new Dictionary<string, double>
         {
-            ["BATT_CAPACITY"] = 64000, ["RTL_ALT"] = 12000, ["RTL_SPEED"] = 0, ["RTL_LOIT_TIME"] = 5000, ["WPNAV_SPEED"] = 1400,
-            ["WPNAV_SPEED_DN"] = 190, ["LAND_SPEED"] = 70, ["LAND_ALT_LOW"] = 1000,
+            ["BATT_CAPACITY"] = 64000,
+            ["RTL_ALT"] = 12000,
+            ["RTL_SPEED"] = 0,
+            ["RTL_LOIT_TIME"] = 5000,
+            ["WPNAV_SPEED"] = 1400,
+            ["WPNAV_SPEED_DN"] = 190,
+            ["LAND_SPEED"] = 70,
+            ["LAND_ALT_LOW"] = 1000,
         });
 
         private static ViewState Flight(double alt, double amps, string mode = "Auto", double age = 0.2) =>
             Presenter.Build(new TelemetrySnapshot(true, TimeSpan.FromSeconds(age), alt, 12.3, 950.4, 49.6, amps, mode, "SYSID 1", 0, -1.2));
 
-        private static bool SamePixels(Bitmap a, Bitmap b, out string where)
+        // tolerance: largest allowed difference per colour channel (0 = exact).
+        private static bool SamePixels(Bitmap a, Bitmap b, out string where, int tolerance = 0)
         {
             for (int y = 0; y < a.Height; y++)
+            {
                 for (int x = 0; x < a.Width; x++)
-                    if (a.GetPixel(x, y).ToArgb() != b.GetPixel(x, y).ToArgb()) { where = $"({x},{y})"; return false; }
+                {
+                    Color p = a.GetPixel(x, y), q = b.GetPixel(x, y);
+                    if (Math.Abs(p.R - q.R) > tolerance || Math.Abs(p.G - q.G) > tolerance || Math.Abs(p.B - q.B) > tolerance || p.A != q.A)
+                    {
+                        where = $"({x},{y}): {p} vs {q}";
+                        return false;
+                    }
+                }
+            }
+
             where = "";
             return true;
         }
@@ -340,7 +356,9 @@ namespace QuickData.Plugin.Tests
                 if (i % 5 == 4)
                 {
                     using Bitmap fresh = Render(next);
-                    Assert.IsTrue(SamePixels(screen, fresh, out string at), $"step {i}: first difference at {at}");
+                    // Windows blends the anti-aliased window border a few levels differently after repeated
+                    // partial repaints (3 edge pixels, ≤ 5 levels); a stale value differs by far more.
+                    Assert.IsTrue(SamePixels(screen, fresh, out string at, tolerance: 8), $"step {i}: first difference at {at}");
                 }
             }
         }
@@ -551,7 +569,7 @@ namespace QuickData.Plugin.Tests
             })
             {
                 using Bitmap bmp = Render(WithBars(new BarState(0.7, Tone.Good, 0.7, tone)));
-                for (int x = x0; x < x0 + (int)(w * 0.7) - 1; x++)
+                for (int x = x0 + 1; x < x0 + (int)(w * 0.7) - 1; x++) // both end pixels are anti-aliased edges (Windows blends the first one)
                 {
                     Assert.IsTrue(Near(At(bmp, x, y), colour), $"{tone}: one colour, no tick or blue part, at {x}: {At(bmp, x, y)}");
                 }
@@ -780,7 +798,11 @@ namespace QuickData.Plugin.Tests
         public void WritePreviews()
         {
             string? dir = Environment.GetEnvironmentVariable("QUICKDATA_PREVIEW_DIR");
-            if (string.IsNullOrEmpty(dir)) return;
+            if (string.IsNullOrEmpty(dir))
+            {
+                return;
+            }
+
             Directory.CreateDirectory(dir);
             var states = new (string Name, ViewState State)[]
             {

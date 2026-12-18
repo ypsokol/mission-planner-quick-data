@@ -1,15 +1,6 @@
-using System.Reflection;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Windows.Forms;
-using NUnit.Framework;
 using QuickData.Core;
-using LinkState = QuickData.Core.LinkState;
 
 namespace QuickData.Plugin.Tests
 {
@@ -29,7 +20,11 @@ namespace QuickData.Plugin.Tests
         public TelemetrySnapshot Read()
         {
             Reads++;
-            if (Throw != null) throw Throw;
+            if (Throw != null)
+            {
+                throw Throw;
+            }
+
             return Next;
         }
     }

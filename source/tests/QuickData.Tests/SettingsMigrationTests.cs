@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 using QuickData.Core;
 
@@ -55,8 +53,16 @@ namespace QuickData.Tests
         public void GroundSpeedLimits_ReadValidated_AndSaved(string? warn, string? crit, double expectedWarn, double expectedCrit)
         {
             var store = new MemoryStore();
-            if (warn != null) store.Write(QuickDataOptions.KeyGroundSpeedWarning, warn);
-            if (crit != null) store.Write(QuickDataOptions.KeyGroundSpeedCritical, crit);
+            if (warn != null)
+            {
+                store.Write(QuickDataOptions.KeyGroundSpeedWarning, warn);
+            }
+
+            if (crit != null)
+            {
+                store.Write(QuickDataOptions.KeyGroundSpeedCritical, crit);
+            }
+
             QuickDataOptions o = QuickDataOptions.Load(store);
             Assert.AreEqual(expectedWarn, o.GroundSpeedWarningMps, 1e-9);
             Assert.AreEqual(expectedCrit, o.GroundSpeedCriticalMps, 1e-9);

@@ -1,7 +1,7 @@
 # QuickData — floating telemetry window for Mission Planner
 
 A small, dark, always-on-top window with the numbers a pilot needs, read-only: the plugin shows
-data and changes nothing in Mission Planner or on the vehicle. Version 2.5.22.
+data and changes nothing in Mission Planner or on the vehicle. Version 2.5.23.
 
 ![states](docs/states.png)
 
@@ -117,12 +117,12 @@ queries the link.
 1. Close Mission Planner.
 2. **Unblock the download first.** Windows marks files from a downloaded zip as blocked, and
    Mission Planner then skips the DLL *silently*. In File Explorer right-click
-   `QuickData-2.5.22.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
+   `QuickData-2.5.23.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
 3. Copy `plugin\QuickDataPlugin.dll` **directly** into
    `C:\Program Files (x86)\Mission Planner\plugins\` (not a subfolder, not the main folder).
 4. If you extracted before unblocking, unblock the copied DLL instead (PowerShell as administrator):
    `Unblock-File "C:\Program Files (x86)\Mission Planner\plugins\QuickDataPlugin.dll"`.
-5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.5.22*.
+5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.5.23*.
 
 **Updating:** replace the DLL the same way. The window opens where you left it.
 
@@ -144,7 +144,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
 |---|---|
 | Nothing | DLL still blocked, or not directly in `plugins` |
 | `Plugin Load ...QuickDataPlugin.dll` but no `QuickData: loaded` | Failed to start: the lines below give the reason |
-| `QuickData: loaded v2.5.22 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
+| `QuickData: loaded v2.5.23 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
 
 ## Use
 
@@ -320,6 +320,7 @@ touched. See [TESTING.md](TESTING.md).
 
 | Version | Change |
 |---|---|
+| 2.5.23 | Fix: a settings file that cannot be read when the window opens (locked by another program) is no longer overwritten with defaults; it is kept as it is. Internally the code is split by job, with style checks in the build; nothing changes on screen |
 | 2.5.22 | Current colours: yellow from 250 A, red from 280 A (were 280 / 327); the OVER 327 A tag is unchanged |
 | 2.5.21 | Fix: a double-click on the top bar (or dragging to the top screen edge) maximized the window; it is now not maximizable and a top-bar double-click is ignored |
 | 2.5.20 | Open at start like MissionMap: the window opens in `Loaded()` instead of waiting for Mission Planner's main window to appear in the list of open windows (that wait never ended on a real Mission Planner) |

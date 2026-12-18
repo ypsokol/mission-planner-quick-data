@@ -2,9 +2,16 @@
 # Audits the compiled plugin so it stays strictly read-only towards Mission Planner.
 # Fails if the DLL references any Mission Planner member outside the allowlist, any
 # input hook / message filter, any native (P/Invoke) import, or anything that sends
-# to the vehicle or saves config.xml. Requires `monodis` (mono-utils).
+# to the vehicle or saves config.xml. Requires `monodis` (mono-utils). On Windows, point MONODIS
+# at monodis.exe from Mono for Windows (an administrative extract of its MSI is enough):
+#   MONODIS=/c/path/Mono/bin/monodis.exe tools/audit-mp-api.sh
 set -euo pipefail
 DLL="${1:-src/QuickData.Plugin/bin/Release/net472/QuickDataPlugin.dll}"
+MONODIS_BIN="${MONODIS:-monodis}"
+command -v "$MONODIS_BIN" >/dev/null || { echo "AUDIT FAIL: $MONODIS_BIN not found (install mono-utils or set MONODIS)"; exit 1; }
+[ -f "$DLL" ] || { echo "AUDIT FAIL: $DLL not found (build first)"; exit 1; }
+# Windows monodis ends lines with CR LF; the patterns below expect LF.
+monodis() { "$MONODIS_BIN" "$@" | tr -d '\r'; }
 
 ALLOW=(
   # plugin plumbing (the only compile-time Mission Planner references)

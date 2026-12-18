@@ -25,6 +25,37 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
   no `Assert.Greater/Less/IsNaN`, no `TestContext` — use `Assert.IsTrue(...)`, `Console.WriteLine`.
 - `tools/e2e/run.sh`, `tools/e2e/side_by_side.sh` (expects the version string: bump on release),
   `tools/perf/run.sh <absolute dll> <seconds>` (CPU of the window, gen0 GC count).
+- Large classes are `partial`, one file per job, nested under the main file in the project:
+  `QuickDataForm` (.Window: Win32, DPI, paint, mouse; .Menu: ⋯ menu and commands; .Settings: load/save),
+  `QuickDataRenderer` (.Text, .Cards, .Bars, .Gps, .Chrome), `ReflectionTelemetrySource` (.Access, .Gps,
+  .Params), `TelemetryPresenter` (.Battery, .Gps, .Flight). `FlightTracking` holds all per-read tracking.
+
+## Code quality rules
+
+- **Checks** (all must pass; Windows commands from `source/`, the Linux gate is `./build-offline.sh`):
+  `dotnet build QuickData.sln -c Release` (analyzers latest-all in src; style rules with severity
+  warning, such as braces, fail the build); `dotnet format QuickData.sln --verify-no-changes` (LF,
+  whitespace, style); `dotnet test tests/QuickData.Tests -c Release`;
+  `dotnet test tests/QuickData.Plugin.Tests -c Release --blame-hang-timeout 60s`;
+  `MONODIS=<monodis.exe> tools/audit-mp-api.sh` (monodis.exe from Mono for Windows; an
+  administrative extract of its MSI is enough, no install).
+- **Refactoring** keeps behaviour identical and proves it: tests green, audit passes, the DLL's
+  identifier strings unchanged, preview PNGs (`QUICKDATA_PREVIEW_DIR`) byte-identical for drawing
+  code, and for moves a per-method IL comparison (monodis) showing only the intended changes. CPU
+  benchmark before/after when a hot path changes.
+- **One job per class.** A file past ~400 lines usually holds several jobs: split by job (partial
+  files are fine), never into helpers that only make a method shorter. In partial classes, keep a
+  static field and any static it is built from in the same file (initializer order across files is
+  not defined).
+- **Reuse** before writing: `Numbers.IsFinite`, `Since.Seconds` (held-for-N-seconds), `Ring<T>`
+  (fixed buffer), `QuickDataOptions.ReadOrdered` (warning/critical pairs), `SettingsWrite`,
+  `Guarded` (every window entry point).
+- **Names in the pilot's words** (Used, Time left, New pack, Extra load); comments say why, in one
+  line; XML docs on public Core members (the build enforces them).
+- **Test-only members** in product classes are `internal` and only for what a test cannot reach
+  through normal use; prefer testing Core classes directly (e.g. `FlightTracking`).
+- Python edits on Windows: write bytes or `newline='\n'` (text mode writes CRLF); `.gitattributes`
+  keeps LF.
 
 ## Build and release
 
@@ -161,8 +192,8 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
 - `BatteryPackTracker.IsKnownCount`: a count of exactly 0 with a saved starting point is "not known
   yet" (Mission Planner shows 0 before its first battery message). A rebooted copter on the ground
   stays at exactly 0, so Battery showed `--` and New pack said `(no data)` until current flowed.
-  Owner chose the manual fix only (no automatic reset): the form tracks `_zeroCountSince` (live link,
-  count == 0, now in Core `FlightTracking`); after `ZeroCountSeconds` (3 s) `CanReset/ManualReset(fc, zeroConfirmed: true)` accept 0.
+  Owner chose the manual fix only (no automatic reset): `FlightTracking` tracks `_zeroCountSince` (live link,
+  count == 0); after `ZeroCountSeconds` (3 s) `CanReset/ManualReset(fc, zeroConfirmed: true)` accept 0.
 
 ## Cleanup (2.5.13)
 

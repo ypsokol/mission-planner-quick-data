@@ -37,7 +37,10 @@ namespace QuickData.Tests
                 t = t.AddMilliseconds(100);
                 double volts = i < 100 ? 49.0 : 54.2; // landed, disarmed: the voltage recovers by 5 V
                 PackEvent e = p.Update(t, 20100, volts, i < 100 ? 190 : 2, armed: i < 100);
-                if (e == PackEvent.NewPack) seen = e;
+                if (e == PackEvent.NewPack)
+                {
+                    seen = e;
+                }
             }
 
             Assert.AreNotEqual(PackEvent.NewPack, seen, "the recovery is not taken as a new pack");
@@ -95,7 +98,10 @@ namespace QuickData.Tests
             for (int i = 0; i <= 60; i++)
             {
                 PackEvent e = p.Update(T0.AddMilliseconds(i * 100), 150, 57, 1, armed: false); // the count dropped: reboot
-                if (e != PackEvent.None) last = e;
+                if (e != PackEvent.None)
+                {
+                    last = e;
+                }
             }
 
             Assert.AreEqual(PackEvent.CounterReset, last);

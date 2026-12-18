@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 using QuickData.Core;
 
@@ -33,7 +32,10 @@ namespace QuickData.Tests
             int logged = 0;
             for (int i = 0; i < 1000; i++)
             {
-                if (t.RecordFailure() == FaultAction.LogFailure) logged++;
+                if (t.RecordFailure() == FaultAction.LogFailure)
+                {
+                    logged++;
+                }
             }
 
             Assert.AreEqual(11, logged); // #1, #100, #200 ... #1000

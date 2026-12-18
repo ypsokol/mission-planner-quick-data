@@ -181,7 +181,11 @@ namespace QuickData.Tests
         public void CapacityPresets_Validated(string? text, string expected)
         {
             var store = new MemoryStore();
-            if (text != null) store.Write(QuickDataOptions.KeyCapacityPresets, text);
+            if (text != null)
+            {
+                store.Write(QuickDataOptions.KeyCapacityPresets, text);
+            }
+
             var list = QuickDataOptions.Load(store).CapacityPresetsAh;
             Assert.AreEqual(expected, string.Join("|", System.Linq.Enumerable.Select(list, v => v.ToString(CultureInfo.InvariantCulture))));
         }

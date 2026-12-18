@@ -15,12 +15,14 @@ namespace QuickData.Plugin
     /// Default location: %LOCALAPPDATA%\QuickData\settings.ini.
     /// Loaded once when the window opens; written atomically on a background thread when the
     /// window changes its state, and on this thread only at Mission Planner's shutdown.
-    /// Any I/O problem is logged and ignored: defaults are used and nothing is thrown.
+    /// Any I/O problem is logged and ignored: defaults are used and nothing is thrown. If the file
+    /// exists but cannot be read, it is never written in this session (it would lose the pilot's settings).
     /// </summary>
     internal sealed class FileSettingsStore : ISettingsStore
     {
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly List<string> _commentsAndUnknown = new List<string>();
+        private bool _readFailed; // the file exists but could not be read: keep it as it is
 
         public FileSettingsStore(string path)
         {
@@ -208,7 +210,11 @@ namespace QuickData.Plugin
             var sw = System.Diagnostics.Stopwatch.StartNew();
             while (Volatile.Read(ref _writerRunning) != 0 || HasPending())
             {
-                if (sw.ElapsedMilliseconds > timeoutMs) return false;
+                if (sw.ElapsedMilliseconds > timeoutMs)
+                {
+                    return false;
+                }
+
                 Thread.Sleep(5);
             }
 
@@ -273,6 +279,11 @@ namespace QuickData.Plugin
                 if (version <= _writtenVersion)
                 {
                     return; // a newer text is already on disk
+                }
+
+                if (_readFailed)
+                {
+                    return; // logged once when the read failed
                 }
 
                 try
@@ -360,8 +371,10 @@ namespace QuickData.Plugin
             catch (Exception ex)
 #pragma warning restore CA1031
             {
-                Log.Warn("could not read " + Path + "; using defaults", ex);
+                Log.Warn("could not read " + Path + "; using defaults and leaving the file as it is", ex);
                 _values.Clear();
+                _commentsAndUnknown.Clear();
+                _readFailed = true;
             }
         }
 

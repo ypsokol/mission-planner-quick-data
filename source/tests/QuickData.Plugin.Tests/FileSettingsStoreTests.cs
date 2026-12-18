@@ -1,20 +1,9 @@
-using System.Reflection;
 using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Globalization;
 using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Windows.Forms;
-using NUnit.Framework;
 using QuickData.Core;
-using LinkState = QuickData.Core.LinkState;
 
 namespace QuickData.Plugin.Tests
 {
-    using System.IO;
-
     [NUnit.Framework.TestFixture]
     public class FileSettingsStoreTests
     {
@@ -92,7 +81,11 @@ namespace QuickData.Plugin.Tests
             try
             {
                 var s = new FileSettingsStore(FilePath) { TestWriteDelay = () => throw new IOException("disk gone") };
-                for (int i = 0; i < 10; i++) s.FlushInBackground();
+                for (int i = 0; i < 10; i++)
+                {
+                    s.FlushInBackground();
+                }
+
                 NUnit.Framework.Assert.IsTrue(s.WaitForBackgroundWrites(5000));
                 System.Threading.Thread.Sleep(100);
                 NUnit.Framework.Assert.AreEqual(0, unhandled);
@@ -164,6 +157,26 @@ namespace QuickData.Plugin.Tests
             var s = new FileSettingsStore(FilePath);
             NUnit.Framework.Assert.IsNull(s.Read("QuickData_TopMost"));
             NUnit.Framework.Assert.AreEqual(47.9, QuickDataOptions.Load(s).BatteryCriticalV, 1e-9);
+        }
+
+        [NUnit.Framework.Test]
+        public void FileThatCannotBeRead_UsesDefaults_AndIsNeverOverwritten()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            const string pilotFile = "# my notes\nQuickData_CurrentWarnA=260\nQuickData_PackBaselineMah=12345\n";
+            File.WriteAllText(FilePath, pilotFile);
+            FileSettingsStore s;
+            using (new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) // another program holds the file
+            {
+                s = new FileSettingsStore(FilePath);
+            }
+
+            NUnit.Framework.Assert.IsNull(s.Read("QuickData_CurrentWarnA"), "defaults in use");
+            QuickDataOptions.SaveOpenAtStart(s, true); // what the window writes as soon as it is shown
+            s.Flush();
+            s.FlushInBackground();
+            NUnit.Framework.Assert.IsTrue(s.WaitForBackgroundWrites(3000));
+            NUnit.Framework.Assert.AreEqual(pilotFile, File.ReadAllText(FilePath), "the pilot's settings are kept");
         }
 
         [NUnit.Framework.Test]

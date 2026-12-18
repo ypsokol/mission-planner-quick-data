@@ -94,7 +94,14 @@ namespace QuickData.Tests
         public void Eta(double dist, double mps, double expected)
         {
             double eta = ClosingSpeed.EtaSeconds(dist, mps);
-            if (double.IsNaN(expected)) Assert.IsTrue(double.IsNaN(eta)); else Assert.AreEqual(expected, eta, 0.01);
+            if (double.IsNaN(expected))
+            {
+                Assert.IsTrue(double.IsNaN(eta));
+            }
+            else
+            {
+                Assert.AreEqual(expected, eta, 0.01);
+            }
         }
 
         // --- presenter ---

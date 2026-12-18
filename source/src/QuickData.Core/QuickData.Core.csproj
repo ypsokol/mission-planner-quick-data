@@ -9,4 +9,10 @@
     <RootNamespace>QuickData.Core</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+
+  <!-- Large classes are split by job into partial files, shown under their main file. -->
+  <ItemGroup>
+    <Compile Update="ReflectionTelemetrySource.*.cs" DependentUpon="ReflectionTelemetrySource.cs" />
+    <Compile Update="TelemetryPresenter.*.cs" DependentUpon="TelemetryPresenter.cs" />
+  </ItemGroup>
 </Project>

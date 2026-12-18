@@ -1,11 +1,8 @@
 using System;
 using System.Drawing;
 using System.Globalization;
-using System.Linq;
-using System.Windows.Forms;
 using NUnit.Framework;
 using QuickData.Core;
-using LinkState = QuickData.Core.LinkState;
 
 namespace QuickData.Plugin.Tests
 {
@@ -58,10 +55,17 @@ namespace QuickData.Plugin.Tests
             int differ = 0;
             for (int y = 0; y < on.Height; y++)
             {
-                if (y >= row.Y && y < row.Y + row.Height) continue;
+                if (y >= row.Y && y < row.Y + row.Height)
+                {
+                    continue;
+                }
+
                 for (int x = 0; x < on.Width; x++)
                 {
-                    if (on.GetPixel(x, y) != off.GetPixel(x, y)) differ++;
+                    if (on.GetPixel(x, y) != off.GetPixel(x, y))
+                    {
+                        differ++;
+                    }
                 }
             }
 

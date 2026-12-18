@@ -30,7 +30,10 @@ namespace QuickData.Tests
             var pv = new Dictionary<string, double>();
             foreach (string name in VehicleParams.Names)
             {
-                if (r.Next(4) != 0) pv[name] = Pick(r);
+                if (r.Next(4) != 0)
+                {
+                    pv[name] = Pick(r);
+                }
             }
 
             return new TelemetrySnapshot(r.Next(8) != 0, age, Pick(r), Pick(r), r.Next(4) == 0 ? (double?)null : Pick(r),

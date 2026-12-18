@@ -1,0 +1,5 @@
+# LF everywhere (the Linux build and .editorconfig expect it), also on Windows checkouts.
+* text=auto eol=lf
+*.png binary
+*.dll binary
+*.pdb binary

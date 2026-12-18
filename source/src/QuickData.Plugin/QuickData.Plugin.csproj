@@ -37,6 +37,12 @@
     <InternalsVisibleTo Include="QuickData.Plugin.Tests" />
   </ItemGroup>
 
+  <!-- Large classes are split by job into partial files, shown under their main file. -->
+  <ItemGroup>
+    <Compile Update="QuickDataForm.*.cs" DependentUpon="QuickDataForm.cs" SubType="Code" />
+    <Compile Update="QuickDataRenderer.*.cs" DependentUpon="QuickDataRenderer.cs" />
+  </ItemGroup>
+
   <!-- Mission Planner assemblies: referenced, never copied (Private=false). -->
   <ItemGroup Condition="'$(UseRefStubs)' != 'true'">
     <Reference Include="MissionPlanner">

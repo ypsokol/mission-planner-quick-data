@@ -31,7 +31,7 @@ namespace QuickData.Tests.Fakes
     {
         public MAVLinkParam this[string name]
         {
-            get { if (name == "BATT_CAPACITY") Touches.ParamLookups++; return this.Find(p => p.Name == name)!; }
+            get { if (name == "BATT_CAPACITY") { Touches.ParamLookups++; } return this.Find(p => p.Name == name)!; }
             set { Touches.Setters++; }
         }
     }
@@ -174,7 +174,7 @@ namespace QuickData.Tests.Fakes
         public HostileParam(string name) { Name = name; }
         public string Name { get; }
         public bool Throw;
-        public double Value { get { if (Throw) throw new InvalidCastException("bad type"); return _v; } set { Touches.Setters++; _v = value; } }
+        public double Value { get { if (Throw) { throw new InvalidCastException("bad type"); } return _v; } set { Touches.Setters++; _v = value; } }
     }
 
     public class HostileParamList : List<HostileParam>
@@ -189,18 +189,39 @@ namespace QuickData.Tests.Fakes
             get
             {
                 bool first = name == "BATT_CAPACITY"; // one batch per lookup starts with it
-                if (first) System.Threading.Interlocked.Increment(ref Lookups);
+                if (first)
+                {
+                    System.Threading.Interlocked.Increment(ref Lookups);
+                }
+
                 Func<Exception>? t = ThrowOnLookup;
-                if (t != null) throw t();
-                if (first && LookupDelayMs > 0) System.Threading.Thread.Sleep(LookupDelayMs);
+                if (t != null)
+                {
+                    throw t();
+                }
+
+                if (first && LookupDelayMs > 0)
+                {
+                    System.Threading.Thread.Sleep(LookupDelayMs);
+                }
+
                 try
                 {
                     _lock.AcquireReaderLock(1000);
-                    foreach (HostileParam p in this) { if (p.Name == name) return p; }
+                    foreach (HostileParam p in this)
+                    {
+                        if (p.Name == name)
+                        {
+                            return p;
+                        }
+                    }
                 }
                 finally
                 {
-                    if (_lock.IsReaderLockHeld) _lock.ReleaseReaderLock();
+                    if (_lock.IsReaderLockHeld)
+                    {
+                        _lock.ReleaseReaderLock();
+                    }
                 }
 
                 return null!;
@@ -216,7 +237,7 @@ namespace QuickData.Tests.Fakes
                 switch (rnd.Next(3))
                 {
                     case 0: Add(new HostileParam("P" + rnd.Next(1000))); break;
-                    case 1: if (Count > 500) Clear(); break;
+                    case 1: if (Count > 500) { Clear(); } break;
                     default: Insert(0, new HostileParam("BATT_CAPACITY")); break;
                 }
             }
@@ -261,8 +282,16 @@ namespace QuickData.Tests.Fakes
         {
             get
             {
-                if (ParamThrows) throw new InvalidOperationException("param list gone");
-                if (ParamNull) return null!;
+                if (ParamThrows)
+                {
+                    throw new InvalidOperationException("param list gone");
+                }
+
+                if (ParamNull)
+                {
+                    return null!;
+                }
+
                 return UseIntIndexedList ? (object)new IntIndexedList() : _param;
             }
         }
@@ -399,7 +428,11 @@ namespace QuickData.Tests
             Type t = o.GetType();
             foreach (System.Reflection.PropertyInfo p in t.GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public).OrderBy(m => m.Name, StringComparer.Ordinal)) // reflection order is not stable on .NET Framework
             {
-                if (p.GetIndexParameters().Length > 0 || !p.CanRead) continue;
+                if (p.GetIndexParameters().Length > 0 || !p.CanRead)
+                {
+                    continue;
+                }
+
                 sb.Append(p.Name).Append('=').Append(Convert.ToString(p.GetValue(o), System.Globalization.CultureInfo.InvariantCulture)).Append(';');
             }
 
@@ -447,7 +480,11 @@ namespace QuickData.Tests
             var reader = new ReflectionTelemetrySource(typeof(MainTag), () => now, null, Inline);
             for (int i = 0; i < 10000; i++)
             {
-                if (i % 50 == 0) now = now.AddSeconds(11); // parameter lookups too
+                if (i % 50 == 0)
+                {
+                    now = now.AddSeconds(11); // parameter lookups too
+                }
+
                 v.lastvalidpacket = now;                    // (the test's own write, as Mission Planner would)
                 reader.Read();
             }
@@ -845,7 +882,8 @@ namespace QuickData.Tests
                     v.paramList.Mutate(rnd);                  // parameter download: adds, replaces, clears under the write lock
                     v.cs.Mutate(rnd);                     // telemetry updates
                 }
-            }) { IsBackground = true };
+            })
+            { IsBackground = true };
             writer.Start();
             DateTime now = Now;
             var sw = System.Diagnostics.Stopwatch.StartNew();

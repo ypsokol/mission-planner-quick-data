@@ -1,15 +1,7 @@
-using System.Reflection;
 using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading;
-using System.Windows.Forms;
 using NUnit.Framework;
-using QuickData.Core;
-using LinkState = QuickData.Core.LinkState;
 
 namespace QuickData.Plugin.Tests
 {
@@ -23,8 +15,16 @@ namespace QuickData.Plugin.Tests
             public override void Write(string? message) { }
             public override void WriteLine(string? message)
             {
-                if (message is null || !message.StartsWith("QuickData: test-", StringComparison.Ordinal)) return;
-                if (DelayMs > 0) Thread.Sleep(DelayMs);
+                if (message is null || !message.StartsWith("QuickData: test-", StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                if (DelayMs > 0)
+                {
+                    Thread.Sleep(DelayMs);
+                }
+
                 Lines.Enqueue(message);
             }
         }
@@ -37,12 +37,19 @@ namespace QuickData.Plugin.Tests
             try
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                for (int i = 0; i < 20; i++) Log.Info("test-" + i);
+                for (int i = 0; i < 20; i++)
+                {
+                    Log.Info("test-" + i);
+                }
+
                 Assert.IsTrue(sw.ElapsedMilliseconds < 50, $"caller waited {sw.ElapsedMilliseconds} ms for 20 messages");
                 Assert.IsTrue(Log.WaitForIdle(10000));
                 string[] got = listener.Lines.ToArray();
                 Assert.AreEqual(20, got.Length);
-                for (int i = 0; i < 20; i++) Assert.AreEqual("QuickData: test-" + i, got[i]);
+                for (int i = 0; i < 20; i++)
+                {
+                    Assert.AreEqual("QuickData: test-" + i, got[i]);
+                }
             }
             finally
             {
@@ -57,7 +64,11 @@ namespace QuickData.Plugin.Tests
             public override void Write(string? message) { }
             public override void WriteLine(string? message)
             {
-                if (message is null || !message.StartsWith("QuickData: ", StringComparison.Ordinal)) return;
+                if (message is null || !message.StartsWith("QuickData: ", StringComparison.Ordinal))
+                {
+                    return;
+                }
+
                 Release.Wait(10000); // Mission Planner's logger hung
                 Lines.Enqueue(message);
             }
@@ -71,7 +82,11 @@ namespace QuickData.Plugin.Tests
             try
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                for (int i = 0; i < 10000; i++) Log.Info("cap-" + i);
+                for (int i = 0; i < 10000; i++)
+                {
+                    Log.Info("cap-" + i);
+                }
+
                 Assert.IsTrue(sw.ElapsedMilliseconds < 500, $"caller waited {sw.ElapsedMilliseconds} ms");
                 Assert.IsTrue(Log.Dropped >= 10000 - Log.MaxQueued - 1, "dropped: " + Log.Dropped);
                 listener.Release.Set();
@@ -98,7 +113,7 @@ namespace QuickData.Plugin.Tests
             AppDomain.CurrentDomain.UnhandledException += h;
             try
             {
-                var threads = Enumerable.Range(0, 8).Select(t => new Thread(() => { for (int i = 0; i < 250; i++) Log.Warn("test-" + t + "-" + i, new InvalidOperationException()); })).ToList();
+                var threads = Enumerable.Range(0, 8).Select(t => new Thread(() => { for (int i = 0; i < 250; i++) { Log.Warn("test-" + t + "-" + i, new InvalidOperationException()); } })).ToList();
                 threads.ForEach(t => t.Start());
                 threads.ForEach(t => t.Join());
                 Assert.IsTrue(Log.WaitForIdle(10000));

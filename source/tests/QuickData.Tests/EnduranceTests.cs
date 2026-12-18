@@ -13,9 +13,17 @@ namespace QuickData.Tests
         {
             var d = new Dictionary<string, double>
             {
-                ["BATT_CAPACITY"] = 64000, ["RTL_ALT"] = 12000, ["RTL_ALT_FINAL"] = 0, ["RTL_CLIMB_MIN"] = 0,
-                ["RTL_SPEED"] = 0, ["RTL_LOIT_TIME"] = 5000, ["WPNAV_SPEED"] = 1400, ["WPNAV_SPEED_DN"] = 190,
-                ["LAND_SPEED"] = 70, ["LAND_SPEED_HIGH"] = 0, ["LAND_ALT_LOW"] = 1000,
+                ["BATT_CAPACITY"] = 64000,
+                ["RTL_ALT"] = 12000,
+                ["RTL_ALT_FINAL"] = 0,
+                ["RTL_CLIMB_MIN"] = 0,
+                ["RTL_SPEED"] = 0,
+                ["RTL_LOIT_TIME"] = 5000,
+                ["WPNAV_SPEED"] = 1400,
+                ["WPNAV_SPEED_DN"] = 190,
+                ["LAND_SPEED"] = 70,
+                ["LAND_SPEED_HIGH"] = 0,
+                ["LAND_ALT_LOW"] = 1000,
             };
             change?.Invoke(d);
             return new VehicleParams(d);

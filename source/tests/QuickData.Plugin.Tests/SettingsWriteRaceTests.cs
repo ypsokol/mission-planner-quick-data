@@ -1,11 +1,7 @@
 using System;
-using System.Drawing;
 using System.Globalization;
-using System.Linq;
-using System.Windows.Forms;
 using NUnit.Framework;
 using QuickData.Core;
-using LinkState = QuickData.Core.LinkState;
 
 namespace QuickData.Plugin.Tests
 {
@@ -38,7 +34,10 @@ namespace QuickData.Plugin.Tests
                 {
                     store.Write("k", round.ToString(CultureInfo.InvariantCulture) + "." + i.ToString(CultureInfo.InvariantCulture));
                     store.FlushInBackground();
-                    if (rnd.Next(2) == 0) System.Threading.Thread.SpinWait(rnd.Next(20000));
+                    if (rnd.Next(2) == 0)
+                    {
+                        System.Threading.Thread.SpinWait(rnd.Next(20000));
+                    }
                 }
 
                 if (!store.WaitForBackgroundWrites(2000))
@@ -61,7 +60,11 @@ namespace QuickData.Plugin.Tests
             bool once = true;
             store.TestWriterIdle = () =>
             {
-                if (!once) return;
+                if (!once)
+                {
+                    return;
+                }
+
                 once = false;
                 store.Write("k", "late");
                 store.FlushInBackground(); // the writer still counts as running here

@@ -333,8 +333,14 @@ namespace QuickData.Core
         public static double DistanceM(double lat1, double lng1, double lat2, double lng2)
         {
             double dLng = lng2 - lng1;
-            if (dLng > 180) dLng -= 360;
-            else if (dLng < -180) dLng += 360; // across the date line
+            if (dLng > 180)
+            {
+                dLng -= 360;
+            }
+            else if (dLng < -180)
+            {
+                dLng += 360; // across the date line
+            }
 
             double meanLat = (lat1 + lat2) / 2 * Math.PI / 180;
             double x = dLng * Math.PI / 180 * Math.Cos(meanLat);

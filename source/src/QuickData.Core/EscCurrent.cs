@@ -30,10 +30,8 @@ namespace QuickData.Core
                 return double.NaN;
             }
 
-            // Exactly equal floats from Mission Planner mean "no new ESC message".
-#pragma warning disable S1244 // a repeated reading is bit-for-bit the same value
+            // Exactly equal floats from Mission Planner mean "no new ESC message" (a repeated reading is bit-for-bit the same).
             if (double.IsNaN(_last) || totalA != _last || nowUtc < _changed)
-#pragma warning restore S1244
             {
                 _last = totalA;
                 _changed = nowUtc;

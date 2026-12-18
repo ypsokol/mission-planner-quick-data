@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 using QuickData.Core;
 
@@ -37,7 +36,11 @@ namespace QuickData.Tests
         public void SustainedOverload_TurnsRedWithinWindow()
         {
             var a = new MovingAverage(TimeSpan.FromSeconds(3));
-            for (int i = 0; i < 20; i++) a.Add(T0.AddMilliseconds(250 * i), 200);
+            for (int i = 0; i < 20; i++)
+            {
+                a.Add(T0.AddMilliseconds(250 * i), 200);
+            }
+
             int steps = 0;
             while (a.Value!.Value < QuickDataOptions.DefaultCurrentCriticalA)
             {
@@ -91,8 +94,16 @@ namespace QuickData.Tests
         public void LongRun_NoDrift()
         {
             var a = new MovingAverage(TimeSpan.FromSeconds(3));
-            for (int i = 0; i < 100000; i++) a.Add(T0.AddMilliseconds(250 * i), 0.1 * (i % 7));
-            for (int i = 100000; i < 100012; i++) a.Add(T0.AddMilliseconds(250 * i), 5.0);
+            for (int i = 0; i < 100000; i++)
+            {
+                a.Add(T0.AddMilliseconds(250 * i), 0.1 * (i % 7));
+            }
+
+            for (int i = 100000; i < 100012; i++)
+            {
+                a.Add(T0.AddMilliseconds(250 * i), 5.0);
+            }
+
             Assert.AreEqual(5.0, a.Value!.Value, 1e-6);
         }
 

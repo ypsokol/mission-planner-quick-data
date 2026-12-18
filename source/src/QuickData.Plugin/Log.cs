@@ -78,7 +78,11 @@ namespace QuickData.Plugin
             var sw = Stopwatch.StartNew();
             while (!Queue.IsEmpty || Volatile.Read(ref _draining) != 0)
             {
-                if (sw.ElapsedMilliseconds > timeoutMs) return false;
+                if (sw.ElapsedMilliseconds > timeoutMs)
+                {
+                    return false;
+                }
+
                 Thread.Sleep(5);
             }
 

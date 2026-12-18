@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 using QuickData.Core;
 
@@ -116,7 +115,7 @@ namespace QuickData.Tests
             Assert.AreEqual(new PixelRect(7, 8, ew, eh), WindowPlacement.AtMost(new PixelRect(7, 8, w, h), 536, 1605));
 
         [Test]
-        public void MaximumSize_IsAFewTimesTheDesign() 
+        public void MaximumSize_IsAFewTimesTheDesign()
         {
             Assert.AreEqual(WindowLayout.BaseWidth * 4, WindowLayout.MaxWidth, 0.001);
             Assert.AreEqual(WindowLayout.BaseHeight * 2.5f, WindowLayout.MaxHeight, 0.001);

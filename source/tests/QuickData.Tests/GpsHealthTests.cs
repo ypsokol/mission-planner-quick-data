@@ -181,7 +181,11 @@ namespace QuickData.Tests
             double lat = 50.45;
             for (int i = 0; i < 300; i++)
             {
-                if (i % 10 == 0) lat += 17 / MetresPerDegLat;
+                if (i % 10 == 0)
+                {
+                    lat += 17 / MetresPerDegLat;
+                }
+
                 Assert.AreEqual(GpsAlertKind.None, m.Update(T0.AddSeconds(i * 0.1), S(lat: lat, speed: 17)).Kind, "frame " + i);
             }
         }
@@ -207,10 +211,21 @@ namespace QuickData.Tests
             GpsAlertKind seen = GpsAlertKind.None;
             for (int i = 0; i < 100; i++)
             {
-                if (i % 10 == 0) lat += (i == 50 ? 17 + 80 : 17) / MetresPerDegLat; // one update 80 m too far
+                if (i % 10 == 0)
+                {
+                    lat += (i == 50 ? 17 + 80 : 17) / MetresPerDegLat; // one update 80 m too far
+                }
+
                 GpsAlert a = m.Update(T0.AddSeconds(i * 0.1), S(lat: lat, speed: 17));
-                if (a.Kind == GpsAlertKind.Jump) seen = a.Kind;
-                if (i < 50) Assert.AreEqual(GpsAlertKind.None, a.Kind, "frame " + i);
+                if (a.Kind == GpsAlertKind.Jump)
+                {
+                    seen = a.Kind;
+                }
+
+                if (i < 50)
+                {
+                    Assert.AreEqual(GpsAlertKind.None, a.Kind, "frame " + i);
+                }
             }
 
             Assert.AreEqual(GpsAlertKind.Jump, seen);
@@ -221,7 +236,11 @@ namespace QuickData.Tests
         {
             // where a paused position stream resumes cannot be judged: it only becomes the new reference
             var m = new GpsHealthMonitor();
-            for (int i = 0; i < 30; i++) m.Update(T0.AddSeconds(i * 0.1), S(speed: 0));
+            for (int i = 0; i < 30; i++)
+            {
+                m.Update(T0.AddSeconds(i * 0.1), S(speed: 0));
+            }
+
             Assert.AreEqual(GpsAlertKind.None, m.Update(T0.AddSeconds(3), S(lat: 50.45 + (60 / MetresPerDegLat), speed: 0)).Kind);
             Assert.AreEqual(GpsAlertKind.Jump, m.Update(T0.AddSeconds(3.5), S(lat: 50.45 + (160 / MetresPerDegLat), speed: 0)).Kind, "the next update is judged again");
         }
@@ -511,7 +530,11 @@ namespace QuickData.Tests
         {
             var (v, r) = Setup();
             DateTime t = new DateTime(2026, 12, 10, 14, 0, 0, DateTimeKind.Local);
-            for (int i = 0; i < 1000; i++) v.cs.messages.Add((t.AddMilliseconds(i), "msg " + i));
+            for (int i = 0; i < 1000; i++)
+            {
+                v.cs.messages.Add((t.AddMilliseconds(i), "msg " + i));
+            }
+
             r.Read();
             v.cs.messages.RemoveAt(0); // Mission Planner keeps 1000
             v.cs.messages.Add((t.AddSeconds(2), "GPS Glitch or Compass error"));
@@ -578,7 +601,11 @@ namespace QuickData.Tests
         {
             var list = new ScriptedMessages();
             DateTime t = new DateTime(2026, 12, 10, 14, 0, 0, DateTimeKind.Local);
-            for (int i = 0; i < 10; i++) list.Items.Add((t.AddSeconds(i), "msg " + i));
+            for (int i = 0; i < 10; i++)
+            {
+                list.Items.Add((t.AddSeconds(i), "msg " + i));
+            }
+
             var (_, r) = ScriptedSetup(list);
             r.Read();
 
@@ -619,12 +646,20 @@ namespace QuickData.Tests
         {
             var list = new ScriptedMessages();
             DateTime t = new DateTime(2026, 12, 10, 14, 0, 0, DateTimeKind.Local);
-            for (int i = 0; i < 40; i++) list.Items.Add((t.AddSeconds(i), "msg " + i));
+            for (int i = 0; i < 40; i++)
+            {
+                list.Items.Add((t.AddSeconds(i), "msg " + i));
+            }
+
             var (_, r) = ScriptedSetup(list);
             r.Read();
             r.Read();
             int before = list.IndexReads;
-            for (int i = 0; i < 100; i++) r.Read();
+            for (int i = 0; i < 100; i++)
+            {
+                r.Read();
+            }
+
             Assert.AreEqual(100, list.IndexReads - before, "one look at the last entry per read when nothing was added");
         }
 

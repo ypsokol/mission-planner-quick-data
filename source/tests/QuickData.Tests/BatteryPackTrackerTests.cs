@@ -17,7 +17,11 @@ namespace QuickData.Tests
             for (int i = 0; i < seconds * 10; i++)
             {
                 PackEvent e = t.Update(now, mah, volts, amps, armed);
-                if (e != PackEvent.None) events.Add(e);
+                if (e != PackEvent.None)
+                {
+                    events.Add(e);
+                }
+
                 now = now.AddMilliseconds(100);
             }
 

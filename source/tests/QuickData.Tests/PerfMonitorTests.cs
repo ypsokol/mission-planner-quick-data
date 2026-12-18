@@ -1,11 +1,9 @@
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 using QuickData.Core;
 
 namespace QuickData.Tests
 {
-    using System.Linq;
 
     [TestFixture]
     public class PerfMonitorTests
@@ -28,8 +26,16 @@ namespace QuickData.Tests
         {
             var p = new PerfMonitor(Hz);
             p.Poll(0);
-            for (int i = 0; i < 300; i++) p.AddUpdate(i == 7 ? 1500 : 15);   // one slow update: 1.50 ms
-            for (int i = 0; i < 100; i++) p.AddPaint(i == 50 ? 900 : 100); // avg 0.108 ms, max 0.90 ms
+            for (int i = 0; i < 300; i++)
+            {
+                p.AddUpdate(i == 7 ? 1500 : 15);   // one slow update: 1.50 ms
+            }
+
+            for (int i = 0; i < 100; i++)
+            {
+                p.AddPaint(i == 50 ? 900 : 100); // avg 0.108 ms, max 0.90 ms
+            }
+
             string s = p.Poll(30 * Hz)!;
             StringAssertContains("300 updates avg 0.020 ms max 1.50 ms", s);
             StringAssertContains("100 repaints avg 0.108 ms max 0.90 ms", s);

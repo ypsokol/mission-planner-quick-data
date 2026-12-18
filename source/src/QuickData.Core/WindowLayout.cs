@@ -292,11 +292,11 @@ namespace QuickData.Core
         public float GaugeSmallFontPx => 11f * ContentScale;
         /// <summary>Bar card label size in pixels.</summary>
         public float GaugeLabelFontPx => 9.5f * ContentScale;
-                /// <summary>GPS fix text size in pixels.</summary>
+        /// <summary>GPS fix text size in pixels.</summary>
         public float GpsFontPx => 13.5f * ContentScale;
         /// <summary>GPS health line text size, pixels.</summary>
         public float GpsHealthFontPx => 10.5f * ContentScale;
-                /// <summary>Title font size in pixels.</summary>
+        /// <summary>Title font size in pixels.</summary>
         public float ChromeFontPx => 11f * Dpi;
         /// <summary>Footer font size in pixels.</summary>
         public float FooterFontPx => 9.5f * Dpi;
@@ -318,19 +318,20 @@ namespace QuickData.Core
             bool top = y < b * 0.66f;
             bool bottom = y >= Height - b;
 
-            if (top && left) return HitZone.TopLeft;
-            if (top && right) return HitZone.TopRight;
-            if (bottom && left) return HitZone.BottomLeft;
-            if (bottom && right) return HitZone.BottomRight;
-            if (top) return HitZone.Top;
-            if (bottom) return HitZone.Bottom;
-            if (left) return HitZone.Left;
-            if (right) return HitZone.Right;
-            if (CloseButton.Contains(x, y)) return HitZone.CloseButton;
-            if (PinButton.Contains(x, y)) return HitZone.PinButton;
-            if (MenuButton.Contains(x, y)) return HitZone.MenuButton;
-            if (Title.Contains(x, y)) return HitZone.Caption;
-            return HitZone.Client;
+            // First match wins: corners, then edges, then the title-bar buttons, then the title bar.
+            return top && left ? HitZone.TopLeft
+                : top && right ? HitZone.TopRight
+                : bottom && left ? HitZone.BottomLeft
+                : bottom && right ? HitZone.BottomRight
+                : top ? HitZone.Top
+                : bottom ? HitZone.Bottom
+                : left ? HitZone.Left
+                : right ? HitZone.Right
+                : CloseButton.Contains(x, y) ? HitZone.CloseButton
+                : PinButton.Contains(x, y) ? HitZone.PinButton
+                : MenuButton.Contains(x, y) ? HitZone.MenuButton
+                : Title.Contains(x, y) ? HitZone.Caption
+                : HitZone.Client;
         }
     }
 }

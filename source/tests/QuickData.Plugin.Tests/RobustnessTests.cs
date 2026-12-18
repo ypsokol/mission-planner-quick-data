@@ -1,9 +1,5 @@
-using System.Reflection;
 using System;
-using System.Collections.Generic;
 using System.Drawing;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
@@ -107,7 +103,11 @@ namespace QuickData.Plugin.Tests
             var source = new FakeSource { Throw = new System.Reflection.TargetInvocationException(new InvalidCastException()) };
             using var f = new QuickDataForm(source, new MemoryStore());
             f.Show();
-            for (int i = 0; i < 1000; i++) f.RefreshNow();
+            for (int i = 0; i < 1000; i++)
+            {
+                f.RefreshNow();
+            }
+
             Application.DoEvents();
             Assert.AreEqual(LinkState.Error, f.State.Link);
             Assert.AreEqual(500, f.PollingInterval, "2 Hz while every read fails");
@@ -148,7 +148,15 @@ namespace QuickData.Plugin.Tests
                         r.Next(3) == 0 ? new string('x', r.Next(100)) : "Loiter", "SYSID 1", 0, Num(1), Num(30000), r.Next(10) == 0 ? double.NaN : 64000, r.Next(4) != 0,
                         r.Next(20) == 0 ? double.NaN : r.Next(-1, 9), r.Next(10) == 0 ? VehicleParams.Unknown : RendererTests.Rtl),
                 };
-                if (r.Next(100000) == 0) source.Throw = new InvalidOperationException("MP hiccup"); else source.Throw = null;
+                if (r.Next(100000) == 0)
+                {
+                    source.Throw = new InvalidOperationException("MP hiccup");
+                }
+                else
+                {
+                    source.Throw = null;
+                }
+
                 f.RefreshNow();
                 if (i % 2000 == 0)
                 {
@@ -215,7 +223,11 @@ namespace QuickData.Plugin.Tests
             for (int i = 0; i < 400; i++)
             {
                 f.Size = new Size(r.Next(-50, 3000), r.Next(-50, 3000));
-                if (i % 7 == 0) f.SendTestMessage(WmDpiChanged, (IntPtr)((r.Next(1, 400) << 16) | r.Next(1, 400)), IntPtr.Zero);
+                if (i % 7 == 0)
+                {
+                    f.SendTestMessage(WmDpiChanged, (IntPtr)((r.Next(1, 400) << 16) | r.Next(1, 400)), IntPtr.Zero);
+                }
+
                 f.SendTestMessage(WmNcHitTest, IntPtr.Zero, (IntPtr)r.Next());
                 f.RefreshNow();
                 f.Update();

@@ -1,15 +1,8 @@
-using System.Reflection;
 using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Globalization;
-using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 using NUnit.Framework;
 using QuickData.Core;
-using LinkState = QuickData.Core.LinkState;
 
 namespace QuickData.Plugin.Tests
 {
@@ -21,7 +14,11 @@ namespace QuickData.Plugin.Tests
         [Test]
         public void TenMinutesOfFlight_ThenOneMinuteLinkLost()
         {
-            if (Environment.GetEnvironmentVariable("QUICKDATA_BENCH") is null) return;
+            if (Environment.GetEnvironmentVariable("QUICKDATA_BENCH") is null)
+            {
+                return;
+            }
+
             DateTime now = new DateTime(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc);
             var source = new FakeSource();
             using var f = new QuickDataForm(source, new MemoryStore(), null, () => now);
@@ -67,7 +64,7 @@ namespace QuickData.Plugin.Tests
             Console.WriteLine($"BENCH flight 10 min: refresh avg {ms(flightRefresh) / 6000 * 1000:0.0} us, paints {flightPaints}, paint avg {ms(flightPaint) / Math.Max(1, flightPaints):0.000} ms, " +
                 $"painted {100.0 * flightPixels / Math.Max(1, flightPaints) / windowPixels:0}% of window per paint, static rebuilds {flightBuilds}, UI time {(ms(flightRefresh) + ms(flightPaint)) / 600000 * 100:0.000}%");
             Console.WriteLine($"BENCH allocations: {(flightAlloc < 0 ? "n/a" : (flightAlloc / 6000.0 / 1024).ToString("0.0") + " KB per update (incl. test data)")}, gen0 collections in 10 min: {flightGc}");
-                        Console.WriteLine($"BENCH link lost 1 min: paints {f.PaintCount - flightPaints}, paint total {ms(f.PaintTicks - flightPaint):0.0} ms, static rebuilds {f.Renderer.StaticBuilds - builds0 - flightBuilds}");
+            Console.WriteLine($"BENCH link lost 1 min: paints {f.PaintCount - flightPaints}, paint total {ms(f.PaintTicks - flightPaint):0.0} ms, static rebuilds {f.Renderer.StaticBuilds - builds0 - flightBuilds}");
             f.Close();
         }
     }

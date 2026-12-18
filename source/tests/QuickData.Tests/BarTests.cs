@@ -19,7 +19,14 @@ namespace QuickData.Tests
         public void Clamp01(double v, double expected)
         {
             double c = BarMath.Clamp01(v);
-            if (double.IsNaN(expected)) Assert.IsTrue(double.IsNaN(c)); else Assert.AreEqual(expected, c, 1e-12);
+            if (double.IsNaN(expected))
+            {
+                Assert.IsTrue(double.IsNaN(c));
+            }
+            else
+            {
+                Assert.AreEqual(expected, c, 1e-12);
+            }
         }
 
         [TestCase(0.5, 106, 53)]

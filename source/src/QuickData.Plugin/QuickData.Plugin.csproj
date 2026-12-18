@@ -1,0 +1,80 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    QuickData plugin for Mission Planner 1.3.83.
+    Output: QuickDataPlugin.dll — copy it into "<Mission Planner>\plugins\".
+
+    Build against your real Mission Planner install (recommended for releases):
+      dotnet build -c Release -p:MissionPlannerDir="C:\Program Files (x86)\Mission Planner"
+    Add -p:DeployToMissionPlanner=true to copy the DLL into the plugins folder after building
+    (needs write access to that folder).
+
+    Offline/CI without Mission Planner installed: -p:UseRefStubs=true (see refstubs/).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>QuickDataPlugin</AssemblyName>
+    <!-- -p:QuickDataEdition=Preview: a copy that installs next to the normal one (see Edition.cs). -->
+    <AssemblyName Condition="'$(QuickDataEdition)' == 'Preview'">QuickDataPlugin.Preview</AssemblyName>
+    <DefineConstants Condition="'$(QuickDataEdition)' == 'Preview'">$(DefineConstants);QUICKDATA_PREVIEW</DefineConstants>
+    <!-- Own obj/bin folders, so building one edition never forces the other to recompile. -->
+    <IntermediateOutputPath Condition="'$(QuickDataEdition)' == 'Preview'">obj\Preview\$(Configuration)\</IntermediateOutputPath>
+    <OutputPath Condition="'$(QuickDataEdition)' == 'Preview'">bin\Preview\$(Configuration)\</OutputPath>
+    <!-- Same source as the normal build, only names differ: the analyzers already ran there. Set
+         here, not on the command line, so the referenced stub projects are not rebuilt. -->
+    <RunAnalyzers Condition="'$(QuickDataEdition)' == 'Preview'">false</RunAnalyzers>
+    <RootNamespace>QuickData.Plugin</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <MissionPlannerDir Condition="'$(MissionPlannerDir)' == ''">C:\Program Files (x86)\Mission Planner</MissionPlannerDir>
+    <!-- Mission Planner's own API uses lower-case public names; the plugin does not expose public API. -->
+    <NoWarn>$(NoWarn);CA1303</NoWarn>
+  </PropertyGroup>
+
+  <!-- Core logic is compiled in as source so the plugin ships as one DLL. -->
+  <ItemGroup>
+    <Compile Include="..\QuickData.Core\**\*.cs" Exclude="..\QuickData.Core\obj\**;..\QuickData.Core\bin\**" LinkBase="Core" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <InternalsVisibleTo Include="QuickData.Plugin.Tests" />
+  </ItemGroup>
+
+  <!-- Mission Planner assemblies: referenced, never copied (Private=false). -->
+  <ItemGroup Condition="'$(UseRefStubs)' != 'true'">
+    <Reference Include="MissionPlanner">
+      <HintPath>$(MissionPlannerDir)\MissionPlanner.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="MissionPlanner.ArduPilot">
+      <HintPath>$(MissionPlannerDir)\MissionPlanner.ArduPilot.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="MissionPlanner.Utilities">
+      <HintPath>$(MissionPlannerDir)\MissionPlanner.Utilities.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Interfaces">
+      <HintPath>$(MissionPlannerDir)\Interfaces.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- Needed by the compiler because MainV2/MAVLinkInterface derive from types defined here. -->
+    <Reference Include="MAVLink">
+      <HintPath>$(MissionPlannerDir)\MAVLink.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseRefStubs)' == 'true'">
+    <ProjectReference Include="..\..\refstubs\MissionPlanner\MissionPlanner.csproj" Private="false" UndefineProperties="QuickDataEdition" />
+    <ProjectReference Include="..\..\refstubs\MissionPlanner.ArduPilot\MissionPlanner.ArduPilot.csproj" Private="false" UndefineProperties="QuickDataEdition" />
+    <ProjectReference Include="..\..\refstubs\MissionPlanner.Utilities\MissionPlanner.Utilities.csproj" Private="false" UndefineProperties="QuickDataEdition" />
+    <ProjectReference Include="..\..\refstubs\Interfaces\Interfaces.csproj" Private="false" UndefineProperties="QuickDataEdition" />
+  </ItemGroup>
+
+  <Target Name="CheckMissionPlannerDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseRefStubs)' != 'true' And !Exists('$(MissionPlannerDir)\MissionPlanner.exe')">
+    <Error Text="Mission Planner not found at '$(MissionPlannerDir)'. Pass -p:MissionPlannerDir=&quot;path to Mission Planner&quot; or -p:UseRefStubs=true." />
+  </Target>
+
+  <Target Name="DeployPlugin" AfterTargets="Build" Condition="'$(DeployToMissionPlanner)' == 'true' And '$(UseRefStubs)' != 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MissionPlannerDir)\plugins" />
+    <Message Importance="high" Text="QuickData deployed to $(MissionPlannerDir)\plugins" />
+  </Target>
+</Project>

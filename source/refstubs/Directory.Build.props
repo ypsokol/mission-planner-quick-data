@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Reference-only stand-ins for Mission Planner 1.3.83 assemblies, used ONLY to
+    compile offline (-p:UseRefStubs=true). They declare exactly the public members
+    QuickData uses, with the same assembly names, namespaces, member kinds
+    (field vs property, static vs instance) and signatures as the real source at tag
+    MissionPlanner1.3.83. They are never shipped: at runtime the real Mission Planner
+    assemblies satisfy these references. Build against a real install for releases.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <NoWarn>$(NoWarn);CS1591;CS0067;CS0649</NoWarn>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+  </PropertyGroup>
+</Project>

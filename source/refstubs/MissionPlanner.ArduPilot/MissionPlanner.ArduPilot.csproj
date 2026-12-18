@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>MissionPlanner.ArduPilot</AssemblyName></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Interfaces\Interfaces.csproj" /></ItemGroup>
+</Project>

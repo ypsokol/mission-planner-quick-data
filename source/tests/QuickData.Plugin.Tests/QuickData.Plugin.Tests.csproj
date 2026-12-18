@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    UI-level tests for the plugin: hotkey filter, hit-test codes, renderer output
+    (pixel checks) and the real QuickDataForm driven by a fake telemetry source.
+    Uses no Mission Planner types at runtime, so it runs without Mission Planner.
+    Windows: `dotnet test`. Offline/Linux: -p:UseNUnitShim=true -p:UseRefStubs=true,
+    run under Xvfb with Mono (see build-offline.sh).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>QuickData.Plugin.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CA1707;CA1515;CA1861;CA1305;CA1062;CA1822;CA1711;CA2000;CA1303</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\QuickData.Plugin\QuickData.Plugin.csproj" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseNUnitShim)' != 'true'">
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.9.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseNUnitShim)' == 'true'">
+    <Compile Include="..\QuickData.Tests\Shim\NUnitShim.cs" Link="Shim\NUnitShim.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(UseNUnitShim)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <StartupObject>NUnitShim.Runner</StartupObject>
+  </PropertyGroup>
+</Project>

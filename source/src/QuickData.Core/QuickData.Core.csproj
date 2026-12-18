@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Pure logic: no Mission Planner, WinForms or System.Drawing dependency.
+    It is unit-tested on its own and compiled into the plugin DLL as source,
+    so the plugin ships as a single file.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>QuickData.Core</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

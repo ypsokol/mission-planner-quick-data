@@ -1,0 +1,194 @@
+# QuickData — project knowledge
+
+Mission Planner plugin (ArduPilot, Windows, .NET Framework 4.7.2, WinForms): a borderless floating
+window with live telemetry. Pilot-facing; the pilot reviews every design. Version in
+`Directory.Build.props`. Last released: 2.5.22.
+
+## Hard rules (from the owner, always in force)
+
+- **Strictly read-only.** Never modify copter parameters, Mission Planner settings, listeners,
+  controllers or any external logic. No event subscriptions on Mission Planner objects, no hooks,
+  no sends to the vehicle, no P/Invoke, no window ownership. Parameters are only read.
+- Never recommend changing copter parameters on my own initiative.
+- **Stability and performance first; error handling always goes with optimisation.** Every entry
+  point runs through `Guarded(where, action)`; faults are counted, never thrown into Mission Planner.
+- No per-frame allocations in hot paths; fixed-size buffers; measure CPU before and after.
+- `tools/audit-mp-api.sh` must pass. New identifier-like strings in the DLL (incl. `nameof(...)`)
+  fail it: add them to `IDENT_ALLOW` only if they are needed, otherwise use plain-text messages.
+- Show design first when asked; build only after "Build".
+
+## Layout
+
+- `src/QuickData.Core`: pure logic (presenter, options, layout, smoothing, GPS health, battery pack).
+- `src/QuickData.Plugin`: WinForms window, renderer, menu, settings store, `Edition.cs`.
+- `tests/QuickData.Tests` (core), `tests/QuickData.Plugin.Tests` (UI, under Xvfb). NUnit **shim**:
+  no `Assert.Greater/Less/IsNaN`, no `TestContext` — use `Assert.IsTrue(...)`, `Console.WriteLine`.
+- `tools/e2e/run.sh`, `tools/e2e/side_by_side.sh` (expects the version string: bump on release),
+  `tools/perf/run.sh <absolute dll> <seconds>` (CPU of the window, gen0 GC count).
+
+## Build and release
+
+- Full: `./build-offline.sh` (tests, both audits, e2e, side-by-side). Quick: `--quick` skips
+  `[Category("Long")]`.
+- Manual: `P="-c Release --nologo -v q --source /tmp/emptyfeed -p:FrameworkPathOverride=/usr/lib/mono/4.7.2-api -p:AutomaticallyUseReferenceAssemblyPackages=false"`;
+  plugin `dotnet build src/QuickData.Plugin/QuickData.Plugin.csproj $P -p:UseRefStubs=true`;
+  tests add `-p:UseNUnitShim=true`; run with `mono ...exe` (plugin tests under `xvfb-run -a`).
+- Previews: `QUICKDATA_PREVIEW_DIR=/dir` while running plugin tests writes state PNGs (`m-<Mode>.png`, etc.).
+- Side-by-side edition: `-p:QuickDataEdition=Preview` → `QuickDataPlugin.Preview.dll`, menu
+  "Quick Data window (new)", settings `settings-new.ini` (seeded once from `settings.ini`).
+- Release checklist: bump `Directory.Build.props` + `tools/e2e/side_by_side.sh`; full pipeline;
+  README (version in the intro, zip name, "Quick Data x.y.z", log line; describe the current state
+  in place — do not append "(x.y.z)" paragraphs — and add one changelog row); TESTING.md counts;
+  benchmark vs previous DLL (run twice or 40 s: noise is ±0.3 %); RU guide: edit
+  `docs/guide-ru/index.html` (version is the QD_VERSION placeholder), then
+  `docs/guide-ru/build.sh <out>`; zip
+  `QuickData-x.y.z/{plugin, plugin-side-by-side, source (tar --exclude bin --exclude obj), README.md, QuickData-x.y.z-RU.png}`;
+  unzip into a fresh dir and run `./build-offline.sh --quick` there before sending.
+
+## Design (approved "Pro classic", variant G)
+
+- Cards: teal flight card (gradient #198B99 → #137483), slate power card, navy battery/time bar
+  cards, mode card, GPS strip, GPS health line, footer. Uppercase labels; value + unit in the
+  value's colour (softer white beside white values).
+- Status colours only for values: green #8BD45B, yellow #F5C542, red #FF6B6B.
+- Mode colours never reuse status colours: Auto bronze #8A5A2B, Loiter cyan #0B86A6 (white text),
+  RTL blue #2F7CE8, AltHold violet gradient #8C6CFF → #6345E0, Guided/Stabilize dark red #9E1F2A,
+  others grey.
+- No title text; top bar = link dot, "⋯" menu button (left-click; right-click does not open on the
+  owner's Windows PC), pin, close. Solid background — transparency was declined.
+- Ground speed: yellow from 25 m/s, red from 36 m/s (inclusive, on the shown rounded value;
+  settings `QuickData_GroundSpeedWarningMps` / `...CriticalMps`).
+- Rejected: adaptive tiles design (2.4.0).
+
+## Rendering lessons
+
+- ClearType text drawn into a cached memory bitmap on Windows is blended against black → dark rim
+  on light backgrounds. Flight-card labels are therefore drawn per frame (clipped to the repaint
+  area to avoid double-drawn edges). Dark cards keep cached labels (rim invisible). Linux/Mono test
+  rendering has no ClearType, so such bugs only show on the owner's photos — ask for a zoomed photo.
+- On Mono, use `DrawImage` with explicit source/destination rects (`DrawImageUnscaled` scales);
+  `TextRenderer.DrawText` with a backColor misbehaves.
+
+## Countdown smoothing (2.5.5–2.5.6)
+
+- `CountdownSmoother`: shown value runs down 1 s per s and is pulled to each estimate
+  (no lag in steady flight). Asymmetric time constants; a >30 % step for the worse snaps.
+  Restarts on unknown, gap > 5 s, clock jump; reset on new pack / link loss.
+- TIME LEFT: worse 8 s, better 60 s (owner: "great").
+- MANUAL ETA: closing speed = least-squares slope over 4 s; ETA worse 1 s, better 2 s; appears at
+  ≥ 1 m/s, hidden after < 0.5 m/s for 3 s. Slow "good news" was wrong for ETA (54 s catch-up).
+  Measure catch-up and wobble with tests when tuning.
+- Smoothed values travel in `TelemetrySnapshot.TimeLeftS` / `ManualEtaS` (null = compute raw),
+  set in the single `With(...)` copy per update (an extra copy added a GC).
+
+## Current above 327 A (2.5.7)
+
+- MAVLink sends battery current as int16 centi-amps → stops at 327.67 A (ArduPilot clamps). Used
+  mAh (int32) is not capped. Mission Planner exposes `esc1_curr`…`esc16_curr` (float A, from
+  ESC_TELEMETRY, up to 655 A each).
+- Shown current = max(battery, live ESC total) via `TelemetryPresenter.CombinedCurrent` and
+  `EscCurrentTotal` (frozen non-zero total for 3 s = stale). Used for value, colour, Time left and
+  pack detection. Mission Planner's own display cannot be changed by a read-only plugin.
+
+## Sensor limit and extra load (2.5.8)
+
+- `CurrentLimitWatch`: battery sensor's own current ≥ 327 A for 1 s → yellow "OVER 327 A" tag
+  under Current (clears 5 s after), logged each time it appears. The owner removed the ≈ marks,
+  amber battery values and red footer (2.5.9); the per-pack latch and its saved setting were
+  removed in 2.5.13. Pack events that restart the extra count: NewPack / CounterReset / manual,
+  NOT ReferenceChanged (a test guards this).
+- `ExtraLoadCounter`: `QuickData_ExtraLoadW` (default 50 W since 2.5.13; 100 W in 2.5.8–2.5.11,
+  60 W in 2.5.12; since 2.5.14 the ⋯ → Extra load menu writes this key only when the pilot picks a value)
+  ÷ battery voltage, integrated while
+  data is live (armed or not), added to Used and to the flying average; saved as
+  `QuickData_PackExtraMah` every minute and on close.
+
+## Used row (2.5.10)
+
+- Used = "capacity / used" in Ah ("128.0 / 21.375": capacity 1 decimal since 2.5.13), no unit (does not fit with it at the default
+  width). Fit test uses the real default size: `WindowLayout(BaseWidth * 2, BaseHeight * 2, 2f)` —
+  a layout's width is in pixels, so `BaseWidth` at dpi 2 is a half-size window.
+- tools/e2e/run.sh retries a shape once only if the harness never printed "Loaded=" (rare Mono
+  Windows Forms start-up failure on the shared test display, ~1 in 50).
+
+## Range and menu choices (2.5.14)
+
+- `RangeEstimator` (Core/Range.cs): ring of cumulative (km, Wh), counted only at ≥ 3 m/s; Wh/km over
+  the last 0.5 km (or the flight so far from 0.2 km; 1 km before 2.5.17). Current flight only — learning between flights was
+  removed in 2.5.15 at the owner's request (a bad flight could poison the next). km = max(0, Ah to
+  reserve) × mean(V, red V) ÷ Wh/km, shown through `CountdownSmoother.Update(now, estimate, progress)`
+  with progress = km flown (odometer), worse 6 s / better 30 s (10 / 60 before 2.5.17; time constants, not settle times). An invalid raw value holds the shown
+  value up to 3 s, then `--`. Reserve = `RangeEstimator.ReservePct` 5 % (owner's choice in 2.5.17; was RemainCriticalPct 20 %). Window-open only (like all tracking).
+- ⋯ menu: fixed item pools (no items created per open), tagged by index. Extra load 0/20/30/50/60/100
+  plus one "(settings file)" line for a typed value; Capacity "From BATT_CAPACITY (x Ah)" + presets
+  (`QuickData_CapacityPresetsAh`, default 100,110,120,128,130,135, max 6) + a typed value "(settings file)":
+  8 slots (2.5.14 had 7: a typed value vanished with 6 presets). Extra load choice also saves the pack state. A click writes only its key
+  (`QuickDataOptions.SaveChoice`). Capacity choice is plugin maths only; never write `BATT_CAPACITY`.
+- Layout: time card + 18 px Range row (`BaseRangeRow`), BaseHeight 680. The enlarged preview height
+  is derived from `BaseHeight` (it was a fixed 1180 and clipped the bottom cards).
+
+## Open at start (2.5.18)
+
+- `QuickData_OpenAtStart`: set true in memory on `OnShown` (persisted by the next normal save), false on
+  `OnFormClosing` only when `CloseReason.UserClosing && !ShuttingDown` (the ✕). Mission Planner's exit
+  runs `Exit()` on its plugin thread first (MainV2.OnClosing waits with DoEvents), which sets
+  `ShuttingDown`, so an exit keeps true. Windows shutdown / ApplicationExitCall keep true.
+- `Loaded()` runs inside `MainV2.OnLoad` on the UI thread: since 2.5.20 the window is shown right
+  there when `OpenAtStart` (the owner's MissionMap plugin does the same and works on his PC). 2.5.18–19
+  waited with a timer for a visible `MainV2` in `Application.OpenForms`; on the real Mission Planner it
+  never opened (WinForms can drop a form from OpenForms; the fake MainV2 in e2e never does). Lesson:
+  prefer the simplest proven pattern; don't depend on Application.OpenForms.
+- 2.5.19 fix (bug in 2.5.18: never reopened): MainV2.OnClosing does `while (!PluginThreadrunner.WaitOne(100))
+  Application.DoEvents()`; the plugin thread calls Exit() then Set() at once, so a close only *posted*
+  by Exit() usually never ran and the in-memory open state was never written. Now: OnShown persists
+  the state when it changes (one write), and Exit() off the UI thread BeginInvokes the close and waits
+  ≤ 2 s on a never-disposed ManualResetEventSlim (on the UI thread: closes directly). Lesson: never rely
+  on a posted message running during Mission Planner's exit; the e2e replays that exit exactly.
+
+## Current colours (2.5.22)
+
+- Owner's choice: yellow from 250 A, red from 280 A (defaults; `QuickData_CurrentWarnA/CriticalA` in the
+  file override). Separate from the OVER 327 A tag (MAVLink int16 cap), which is unchanged.
+
+## Not maximizable (2.5.21)
+
+- The top bar returns HTCAPTION for dragging, so Windows applied its title-bar rules: double-click
+  and snap-to-top maximized the borderless window. Now `MaximizeBox = MinimizeBox = false` and
+  WM_NCLBUTTONDBLCLK on HTCAPTION is swallowed. Any custom-chrome plugin window needs the same.
+
+## New pack at a zero count (2.5.16)
+
+- `BatteryPackTracker.IsKnownCount`: a count of exactly 0 with a saved starting point is "not known
+  yet" (Mission Planner shows 0 before its first battery message). A rebooted copter on the ground
+  stays at exactly 0, so Battery showed `--` and New pack said `(no data)` until current flowed.
+  Owner chose the manual fix only (no automatic reset): the form tracks `_zeroCountSince` (live link,
+  count == 0); after `ZeroCountSeconds` (3 s) `CanReset/ManualReset(fc, zeroConfirmed: true)` accept 0.
+
+## Cleanup (2.5.13)
+
+- Removed: full options `Save()` (the window only ever writes window and pack state — this once
+  misled a migration idea), `WithCountdowns`, unused theme colours, the 327 A latch and
+  `QuickData_PackOverLimit`, old mock-ups in docs/. README rewritten as current state + changelog.
+
+## Review lessons (2.5.11)
+
+- Background workers with a "running" flag must re-check the queue after clearing the flag
+  (Log.cs does; FileSettingsStore now does too). Tested with a hook at the exact moment.
+- Each window opens a new settings store: use `FileSettingsStore.Open`, which waits for the
+  previous store's background save to the same file (bounded, 3 s) before reading.
+- All tracking (extra load, pack detection, averages) runs only while the window is open.
+- Reading Mission Planner's doubles (lat/lng) from the UI thread while its receive thread writes
+  them can tear in a 32-bit process; theoretical, left as is.
+
+## Russian user guide
+
+- One PNG, not a doc. Sources in `docs/guide-ru/` (index.html, render.py, build.sh); build.sh
+  renders the window via the plugin tests' preview mode and Playwright/Chrome at 1600 px wide. Simple language; no "НОВОЕ" badges. Includes the BATT_CAPACITY note
+  (128000, or 120000 in winter) — the owner's own request.
+
+## Working with the owner
+
+- Pilot in Ukraine (Europe/Kiev), mobile app; English chat, Russian only for the guide.
+- Short answers; plans before risky changes when asked ("analyze first", "show design first").
+- When a fix is a guess, say so and ask for evidence (e.g. a zoomed screen photo); own mistakes
+  plainly when evidence disagrees.

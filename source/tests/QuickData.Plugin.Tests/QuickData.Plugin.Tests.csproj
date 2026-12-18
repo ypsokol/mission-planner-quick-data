@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    UI-level tests for the plugin: hotkey filter, hit-test codes, renderer output
+    UI-level tests for the plugin: window menu, hit-test codes, settings file, renderer output
     (pixel checks) and the real QuickDataForm driven by a fake telemetry source.
     Uses no Mission Planner types at runtime, so it runs without Mission Planner.
     Windows: `dotnet test`. Offline/Linux: -p:UseNUnitShim=true -p:UseRefStubs=true,

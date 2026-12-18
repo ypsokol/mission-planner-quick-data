@@ -24,7 +24,7 @@ namespace QuickData.Core
         /// <summary>Takes the total as read; returns it while live, NaN when unknown, implausible or frozen.</summary>
         public double Update(DateTime nowUtc, double totalA)
         {
-            if (double.IsNaN(totalA) || double.IsInfinity(totalA) || totalA < 0 || totalA > MaxPlausibleA)
+            if (!Numbers.IsFinite(totalA) || totalA < 0 || totalA > MaxPlausibleA)
             {
                 _last = double.NaN;
                 return double.NaN;

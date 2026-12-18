@@ -33,7 +33,7 @@ namespace QuickData.Core
         /// <summary>Adds a sample. NaN and infinity are ignored. Time going backwards resets the window.</summary>
         public void Add(DateTime time, double value)
         {
-            if (double.IsNaN(value) || double.IsInfinity(value))
+            if (!Numbers.IsFinite(value))
             {
                 return;
             }

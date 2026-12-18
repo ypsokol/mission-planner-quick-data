@@ -89,13 +89,12 @@ namespace QuickData.Tests
         {
             var s = new TelemetrySnapshot(true, TimeSpan.FromSeconds(0.1), 50, 10, 100, 50, 327.67, "Loiter", "COM5", 0,
                 escCurrentA: 410);
-            TelemetrySnapshot w = s.With(410, 1000, 300, 0.5, GpsAlert.None, null, null);
+            TelemetrySnapshot w = s.With(410, 1000, s.CapacityMah, 300, 0.5, GpsAlert.None, null, null, false, null);
             Assert.AreEqual(410, w.CurrentA, 1e-9);
             Assert.AreEqual(410, w.EscCurrentA, 1e-9);
-            Assert.AreEqual(410, w.WithUsedMah(2).CurrentA, 1e-9);
+            Assert.AreEqual(410, w.WithGps(GpsQuality.Unknown).CurrentA, 1e-9);
             Assert.AreEqual(410, w.WithGps(GpsQuality.Unknown).EscCurrentA, 1e-9);
-            Assert.AreEqual(410, w.With(1000, 300).EscCurrentA, 1e-9);
-            Assert.AreEqual(327.67, s.With(1000, 300).CurrentA, 1e-9, "the short copy keeps the current as it is");
+            Assert.AreEqual(327.67, s.WithGps(GpsQuality.Unknown).CurrentA, 1e-9, "a GPS copy keeps the current as it is");
         }
     }
 }

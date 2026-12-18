@@ -1,7 +1,0 @@
-C:\Users\Yurii\Documents\projects\QuickData\README.md
-C:\Users\Yurii\Documents\projects\QuickData\source\CLAUDE.md
-C:\Users\Yurii\Documents\projects\QuickData\source\README.md
-C:\Users\Yurii\Documents\projects\QuickData\source\TESTING.md
-C:\Users\Yurii\Documents\projects\QuickData\source\docs\guide-ru\index.html
-C:\Users\Yurii\Documents\projects\QuickData\QuickData-2.5.22-RU.png
-C:\Users\Yurii\Documents\projects\QuickData\source\docs\states.png

@@ -13,7 +13,8 @@ namespace QuickData.Plugin
     /// QuickData's own settings file, so the plugin never reads or writes Mission Planner's
     /// settings. Format: one <c>key=value</c> per line; lines starting with # are comments.
     /// Default location: %LOCALAPPDATA%\QuickData\settings.ini.
-    /// Loaded once when the window opens; written once (atomically) when it closes.
+    /// Loaded once when the window opens; written atomically on a background thread when the
+    /// window changes its state, and on this thread only at Mission Planner's shutdown.
     /// Any I/O problem is logged and ignored: defaults are used and nothing is thrown.
     /// </summary>
     internal sealed class FileSettingsStore : ISettingsStore
@@ -142,7 +143,6 @@ namespace QuickData.Plugin
 
         public void Write(string key, string value) => _values[key] = value ?? string.Empty;
 
-        /// <summary>Writes the file atomically (temp file, then replace). Never throws.</summary>
         // Two locks so the UI thread never waits for the disk: _pendingLock only hands a prepared
         // text to the writer (held for nanoseconds); _fileLock is held during the disk write and is
         // taken on the UI thread only by Flush() at Mission Planner shutdown.
@@ -265,6 +265,7 @@ namespace QuickData.Plugin
             }
         }
 
+        /// <summary>Writes the file atomically (temp file, then replace), unless a newer text is already on disk. Never throws.</summary>
         private void WriteText(long version, string text)
         {
             lock (_fileLock)
@@ -313,21 +314,19 @@ namespace QuickData.Plugin
 
         private string BuildText()
         {
+            var sb = new StringBuilder();
+            sb.AppendLine("# QuickData plugin settings. Edit with the Quick Data window closed.");
+            foreach (string line in _commentsAndUnknown.Where(l => !l.StartsWith("# QuickData plugin settings", StringComparison.Ordinal)))
             {
-                var sb = new StringBuilder();
-                sb.AppendLine("# QuickData plugin settings. Edit with the Quick Data window closed.");
-                foreach (string line in _commentsAndUnknown.Where(l => !l.StartsWith("# QuickData plugin settings", StringComparison.Ordinal)))
-                {
-                    sb.AppendLine(line);
-                }
-
-                foreach (KeyValuePair<string, string> kv in _values.OrderBy(k => k.Key, StringComparer.Ordinal))
-                {
-                    sb.Append(kv.Key).Append('=').AppendLine(kv.Value);
-                }
-
-                return sb.ToString();
+                sb.AppendLine(line);
             }
+
+            foreach (KeyValuePair<string, string> kv in _values.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                sb.Append(kv.Key).Append('=').AppendLine(kv.Value);
+            }
+
+            return sb.ToString();
         }
 
         private void Load()

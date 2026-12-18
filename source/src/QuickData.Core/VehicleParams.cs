@@ -31,7 +31,7 @@ namespace QuickData.Core
             _values = new Dictionary<string, double>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, double> kv in values)
             {
-                if (!double.IsNaN(kv.Value) && !double.IsInfinity(kv.Value))
+                if (Numbers.IsFinite(kv.Value))
                 {
                     _values[kv.Key] = kv.Value;
                 }

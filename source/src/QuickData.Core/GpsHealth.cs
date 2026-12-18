@@ -108,7 +108,7 @@ namespace QuickData.Core
         public GpsMessage Message { get; }
 
         /// <summary>True when both coordinates are finite numbers.</summary>
-        public bool PositionKnown => IsFinite(LatitudeDeg) && IsFinite(LongitudeDeg);
+        public bool PositionKnown => Numbers.IsFinite(LatitudeDeg) && Numbers.IsFinite(LongitudeDeg);
 
         /// <summary>True when the coordinates are numbers but outside ±90° / ±180°: not a real position.</summary>
         public bool PositionOutOfRange => PositionKnown && (Math.Abs(LatitudeDeg) > 90 || Math.Abs(LongitudeDeg) > 180);
@@ -120,9 +120,7 @@ namespace QuickData.Core
         public GpsQuality WithAccuracy(double horizontalAccuracyM, double speedAccuracyMps) =>
             new GpsQuality(LatitudeDeg, LongitudeDeg, horizontalAccuracyM, speedAccuracyMps, Healthy, Message);
 
-        private static double Positive(double v) => IsFinite(v) && v > 0 ? v : double.NaN;
-
-        private static bool IsFinite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
+        private static double Positive(double v) => Numbers.IsFinite(v) && v > 0 ? v : double.NaN;
     }
 
     /// <summary>Recognises ArduPilot's GPS glitch messages.</summary>
@@ -289,7 +287,7 @@ namespace QuickData.Core
         private void CheckJump(DateTime nowUtc, TelemetrySnapshot snapshot, GpsQuality gps)
         {
             double speed = snapshot.GroundSpeedMps;
-            if (!gps.PositionValid || snapshot.GpsBelow3D || double.IsNaN(speed) || double.IsInfinity(speed) || speed < 0)
+            if (!gps.PositionValid || snapshot.GpsBelow3D || !Numbers.IsFinite(speed) || speed < 0)
             {
                 _hasLast = false;
                 return;

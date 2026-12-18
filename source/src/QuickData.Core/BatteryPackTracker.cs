@@ -54,8 +54,8 @@ namespace QuickData.Core
         /// <param name="referenceV">Lowest resting voltage of the current pack; NaN when unknown.</param>
         public BatteryPackTracker(double baselineMah = 0, double referenceV = double.NaN)
         {
-            BaselineMah = IsFinite(baselineMah) && baselineMah > 0 ? baselineMah : 0;
-            ReferenceV = IsFinite(referenceV) && referenceV > 0 ? referenceV : double.NaN;
+            BaselineMah = Numbers.IsFinite(baselineMah) && baselineMah > 0 ? baselineMah : 0;
+            ReferenceV = Numbers.IsFinite(referenceV) && referenceV > 0 ? referenceV : double.NaN;
             _savedReference = ReferenceV;
         }
 
@@ -76,7 +76,7 @@ namespace QuickData.Core
         /// Mission Planner shows exactly 0 until the first battery message after it starts or
         /// reconnects; with a saved starting point that is "not known yet", not a reboot.
         /// </summary>
-        private bool IsKnownCount(double fcUsedMah) => IsFinite(fcUsedMah) && !(fcUsedMah == 0 && BaselineMah > 0);
+        private bool IsKnownCount(double fcUsedMah) => Numbers.IsFinite(fcUsedMah) && !(fcUsedMah == 0 && BaselineMah > 0);
 
         /// <summary>Processes one sample from a live link.</summary>
         /// <param name="nowUtc">Sample time.</param>
@@ -98,12 +98,7 @@ namespace QuickData.Core
             {
                 // The flight controller's count went back and stays back: it rebooted, so its
                 // count is this pack's.
-                if (_dropSince is null || nowUtc < _dropSince.Value)
-                {
-                    _dropSince = nowUtc;
-                }
-
-                if ((nowUtc - _dropSince.Value).TotalSeconds >= ResetConfirmSeconds)
+                if (Since.Seconds(ref _dropSince, nowUtc) >= ResetConfirmSeconds)
                 {
                     BaselineMah = 0;
                     ReferenceV = double.NaN;
@@ -118,7 +113,7 @@ namespace QuickData.Core
                 _dropSince = null;
             }
 
-            bool resting = armed != true && IsFinite(amps) && Math.Abs(amps) < RestCurrentA && IsFinite(volts) && volts > 1;
+            bool resting = armed != true && Numbers.IsFinite(amps) && Math.Abs(amps) < RestCurrentA && Numbers.IsFinite(volts) && volts > 1;
             if (!resting)
             {
                 _restSince = null;
@@ -126,12 +121,7 @@ namespace QuickData.Core
             }
             else
             {
-                if (_restSince is null || nowUtc < _restSince.Value)
-                {
-                    _restSince = nowUtc;
-                }
-
-                if ((nowUtc - _restSince.Value).TotalSeconds >= RestSeconds)
+                if (Since.Seconds(ref _restSince, nowUtc) >= RestSeconds)
                 {
                     result = Rested(nowUtc, fcUsedMah, volts, result);
                 }
@@ -187,12 +177,7 @@ namespace QuickData.Core
 
             if (volts >= ReferenceV + SwapRiseV)
             {
-                if (_riseSince is null || nowUtc < _riseSince.Value)
-                {
-                    _riseSince = nowUtc;
-                }
-
-                if ((nowUtc - _riseSince.Value).TotalSeconds >= ConfirmSeconds)
+                if (Since.Seconds(ref _riseSince, nowUtc) >= ConfirmSeconds)
                 {
                     BaselineMah = fcUsedMah;
                     ReferenceV = volts;
@@ -218,6 +203,5 @@ namespace QuickData.Core
             return result;
         }
 
-        private static bool IsFinite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
     }
 }

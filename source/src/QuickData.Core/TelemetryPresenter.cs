@@ -105,7 +105,7 @@ namespace QuickData.Core
         /// </summary>
         public Tone CurrentTone(double amps)
         {
-            if (double.IsNaN(amps) || double.IsInfinity(amps))
+            if (!Numbers.IsFinite(amps))
             {
                 return Tone.Inactive;
             }
@@ -152,7 +152,6 @@ namespace QuickData.Core
             return new ViewState(Fields(s, currentForColour, live), link, PortText(s), right, BarsFor(s, live),
                 Tone.Normal, live && s.CurrentAtLimit);
         }
-
 
         /// <summary>
         /// The two bars. Battery: remaining charge ÷ capacity, coloured as Remaining. Time: the full
@@ -229,7 +228,7 @@ namespace QuickData.Core
         public static double TimeLeftSeconds(double usedMah, double capacityMah, double flightCurrentA)
         {
             double pct = RemainingPercent(usedMah, capacityMah);
-            if (double.IsNaN(pct) || !(flightCurrentA > 0.5) || double.IsInfinity(flightCurrentA))
+            if (double.IsNaN(pct) || !(flightCurrentA > 0.5) || !Numbers.IsFinite(flightCurrentA))
             {
                 return double.NaN;
             }
@@ -241,7 +240,7 @@ namespace QuickData.Core
         /// <summary>"12:47" (min:sec), or "1h05" from an hour up (short enough for the bar card); "--" when unknown.</summary>
         public static string FormatDuration(double seconds)
         {
-            if (double.IsNaN(seconds) || double.IsInfinity(seconds) || Math.Abs(seconds) >= 360000)
+            if (!Numbers.IsFinite(seconds) || Math.Abs(seconds) >= 360000)
             {
                 return NoValue;
             }
@@ -259,7 +258,7 @@ namespace QuickData.Core
         /// </summary>
         public Tone TimeTone(double seconds)
         {
-            if (double.IsNaN(seconds) || double.IsInfinity(seconds))
+            if (!Numbers.IsFinite(seconds))
             {
                 return Tone.Inactive;
             }
@@ -276,7 +275,7 @@ namespace QuickData.Core
         /// <summary>GPS fix text and colour: red without a fix, yellow for 2D, green for 3D and better.</summary>
         public static (string Text, Tone Tone) GpsText(double fix)
         {
-            if (double.IsNaN(fix) || double.IsInfinity(fix))
+            if (!Numbers.IsFinite(fix))
             {
                 return (NoValue, Tone.Inactive);
             }
@@ -320,8 +319,8 @@ namespace QuickData.Core
         /// </summary>
         public static double CombinedCurrent(double batteryA, double escTotalA)
         {
-            bool battery = !(double.IsNaN(batteryA) || double.IsInfinity(batteryA));
-            bool esc = !(double.IsNaN(escTotalA) || double.IsInfinity(escTotalA)) && escTotalA >= 0;
+            bool battery = Numbers.IsFinite(batteryA);
+            bool esc = Numbers.IsFinite(escTotalA) && escTotalA >= 0;
             if (!esc)
             {
                 return battery ? batteryA : double.NaN;
@@ -429,14 +428,14 @@ namespace QuickData.Core
 
         /// <summary>Remaining battery, percent of the capacity: 100 − used ÷ capacity × 100; NaN when unknown.</summary>
         public static double RemainingPercent(double usedMah, double capacityMah) =>
-            double.IsNaN(usedMah) || double.IsInfinity(usedMah) || double.IsNaN(capacityMah) || double.IsInfinity(capacityMah) || capacityMah <= 0
+            !Numbers.IsFinite(usedMah) || !Numbers.IsFinite(capacityMah) || capacityMah <= 0
                 ? double.NaN
                 : 100.0 - (usedMah / capacityMah * 100.0);
 
         /// <summary>Colour of the remaining battery: red below critical, yellow below warning, otherwise green.</summary>
         public Tone RemainingTone(double percent)
         {
-            if (double.IsNaN(percent) || double.IsInfinity(percent))
+            if (!Numbers.IsFinite(percent))
             {
                 return Tone.Inactive;
             }
@@ -489,7 +488,7 @@ namespace QuickData.Core
         /// <summary>Formats a number, normalising -0 and rejecting NaN/Infinity and absurd magnitudes.</summary>
         public string FormatNumber(double value, int decimals)
         {
-            if (double.IsNaN(value) || double.IsInfinity(value) || Math.Abs(value) >= MaxShown)
+            if (!Numbers.IsFinite(value) || Math.Abs(value) >= MaxShown)
             {
                 return NoValue;
             }
@@ -503,7 +502,7 @@ namespace QuickData.Core
             return rounded.ToString("F" + decimals.ToString(CultureInfo.InvariantCulture), _culture);
         }
 
-        private static bool IsUsableVoltage(double v) => !double.IsNaN(v) && !double.IsInfinity(v) && v > 0.05;
+        private static bool IsUsableVoltage(double v) => Numbers.IsFinite(v) && v > 0.05;
 
         private DisplayField Number(FieldId id, string header, double value, string unit, Tone liveTone, bool live)
         {
@@ -519,7 +518,7 @@ namespace QuickData.Core
         /// </summary>
         internal Tone GroundSpeedTone(double mps)
         {
-            if (double.IsNaN(mps) || double.IsInfinity(mps))
+            if (!Numbers.IsFinite(mps))
             {
                 return Tone.Normal;
             }

@@ -68,10 +68,7 @@ namespace QuickData.Core
 
         private const int Capacity = 256; // > WindowSeconds × 20 Hz; fixed: never grows
 
-        private readonly DateTime[] _t = new DateTime[Capacity];
-        private readonly double[] _d = new double[Capacity];
-        private int _start;
-        private int _count;
+        private readonly Ring<(DateTime T, double D)> _samples = new Ring<(DateTime T, double D)>(Capacity);
 
         /// <summary>Closing speed, m/s (positive towards home); NaN while not known.</summary>
         public double Mps { get; private set; } = double.NaN;
@@ -79,25 +76,24 @@ namespace QuickData.Core
         /// <summary>Forgets everything (link lost, distance unknown).</summary>
         public void Reset()
         {
-            _start = 0;
-            _count = 0;
+            _samples.Clear();
             Mps = double.NaN;
         }
 
         /// <summary>Adds one live sample.</summary>
         public void Update(DateTime nowUtc, double distanceM)
         {
-            if (double.IsNaN(distanceM) || double.IsInfinity(distanceM) || distanceM < 0)
+            if (!Numbers.IsFinite(distanceM) || distanceM < 0)
             {
                 Reset();
                 return;
             }
 
-            if (_count > 0)
+            if (_samples.Count > 0)
             {
-                int lastIndex = (_start + _count - 1) % Capacity;
-                double dt = (nowUtc - _t[lastIndex]).TotalSeconds;
-                if (dt < 0 || (dt > 0 && Math.Abs(distanceM - _d[lastIndex]) / dt > MaxPlausibleMps) || dt > WindowSeconds)
+                var last = _samples.Newest;
+                double dt = (nowUtc - last.T).TotalSeconds;
+                if (dt < 0 || (dt > 0 && Math.Abs(distanceM - last.D) / dt > MaxPlausibleMps) || dt > WindowSeconds)
                 {
                     Reset(); // clock went back, a jump, or a gap: start over
                 }
@@ -107,24 +103,13 @@ namespace QuickData.Core
                 }
             }
 
-            if (_count == Capacity)
+            _samples.Add((nowUtc, distanceM));
+            while (_samples.Count > 1 && (nowUtc - _samples.Oldest.T).TotalSeconds > WindowSeconds)
             {
-                _start = (_start + 1) % Capacity;
-                _count--;
+                _samples.DropOldest();
             }
 
-            int index = (_start + _count) % Capacity;
-            _t[index] = nowUtc;
-            _d[index] = distanceM;
-            _count++;
-
-            while (_count > 1 && (nowUtc - _t[_start]).TotalSeconds > WindowSeconds)
-            {
-                _start = (_start + 1) % Capacity;
-                _count--;
-            }
-
-            double span = (nowUtc - _t[_start]).TotalSeconds;
+            double span = (nowUtc - _samples.Oldest.T).TotalSeconds;
             Mps = span >= MinSpanSeconds ? -Slope(nowUtc) : double.NaN;
         }
 
@@ -132,25 +117,25 @@ namespace QuickData.Core
         private double Slope(DateTime nowUtc)
         {
             double st = 0, sd = 0, stt = 0, std = 0;
-            for (int i = 0; i < _count; i++)
+            for (int i = 0; i < _samples.Count; i++)
             {
-                int k = (_start + i) % Capacity;
-                double t = (_t[k] - nowUtc).TotalSeconds;
+                var s = _samples[i];
+                double t = (s.T - nowUtc).TotalSeconds;
                 st += t;
-                sd += _d[k];
+                sd += s.D;
                 stt += t * t;
-                std += t * _d[k];
+                std += t * s.D;
             }
 
-            double n = _count;
+            double n = _samples.Count;
             double den = (n * stt) - (st * st);
             return den > 1e-9 ? ((n * std) - (st * sd)) / den : double.NaN;
         }
 
         /// <summary>Time to home at <paramref name="closingMps"/>, seconds; NaN when not heading home.</summary>
         public static double EtaSeconds(double distanceM, double closingMps) =>
-            double.IsNaN(distanceM) || double.IsInfinity(distanceM) || distanceM < 0 ||
-            double.IsNaN(closingMps) || double.IsInfinity(closingMps) || closingMps < MinClosingMps
+            !Numbers.IsFinite(distanceM) || distanceM < 0 ||
+            !Numbers.IsFinite(closingMps) || closingMps < MinClosingMps
                 ? double.NaN
                 : distanceM / closingMps;
     }

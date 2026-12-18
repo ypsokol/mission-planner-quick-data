@@ -1,0 +1,446 @@
+{
+  "source/QuickData.sln": {
+    "mtime": 1796823158.0,
+    "seen": 1797590879.7817082,
+    "ast_hash": "a9a0fb3d9922f26a1c7efa9ae203ab6f",
+    "semantic_hash": "a9a0fb3d9922f26a1c7efa9ae203ab6f"
+  },
+  "source/build-offline.sh": {
+    "mtime": 1797103994.0,
+    "seen": 1797590879.7817183,
+    "ast_hash": "ade58ab9ff07fcc3aa664d00ba612528",
+    "semantic_hash": "ade58ab9ff07fcc3aa664d00ba612528"
+  },
+  "source/docs/guide-ru/build.sh": {
+    "mtime": 1797290902.0,
+    "seen": 1797590879.7817225,
+    "ast_hash": "a92fbc4fef512f72b2815a901da89325",
+    "semantic_hash": "a92fbc4fef512f72b2815a901da89325"
+  },
+  "source/docs/guide-ru/render.py": {
+    "mtime": 1797290902.0,
+    "seen": 1797590879.7817254,
+    "ast_hash": "2cdc11a248653c921fd86667501a5a5c",
+    "semantic_hash": "2cdc11a248653c921fd86667501a5a5c"
+  },
+  "source/refstubs/Interfaces/ICommsSerial.cs": {
+    "mtime": 1796822770.0,
+    "seen": 1797590879.7817273,
+    "ast_hash": "61f12a61f244c44b45918fa8dae00ee7",
+    "semantic_hash": "61f12a61f244c44b45918fa8dae00ee7"
+  },
+  "source/refstubs/Interfaces/Interfaces.csproj": {
+    "mtime": 1796822770.0,
+    "seen": 1797590879.781729,
+    "ast_hash": "21633630781ec5b473ec3eb0a9c7e0ea",
+    "semantic_hash": "21633630781ec5b473ec3eb0a9c7e0ea"
+  },
+  "source/refstubs/MissionPlanner.ArduPilot/MissionPlanner.ArduPilot.csproj": {
+    "mtime": 1796822770.0,
+    "seen": 1797590879.781731,
+    "ast_hash": "b5af2f13d998baf2f517eee0dce739ba",
+    "semantic_hash": "b5af2f13d998baf2f517eee0dce739ba"
+  },
+  "source/refstubs/MissionPlanner.ArduPilot/Types.cs": {
+    "mtime": 1796844430.0,
+    "seen": 1797590879.7817323,
+    "ast_hash": "64251de6ec3795d83899b0263ee2c1a3",
+    "semantic_hash": "64251de6ec3795d83899b0263ee2c1a3"
+  },
+  "source/refstubs/MissionPlanner.Utilities/MissionPlanner.Utilities.csproj": {
+    "mtime": 1796822770.0,
+    "seen": 1797590879.781734,
+    "ast_hash": "13b3c860f1a8c1897e1611890d2fba00",
+    "semantic_hash": "13b3c860f1a8c1897e1611890d2fba00"
+  },
+  "source/refstubs/MissionPlanner.Utilities/Settings.cs": {
+    "mtime": 1796822770.0,
+    "seen": 1797590879.7817354,
+    "ast_hash": "5ddb70bf950d2f234ee81a248d2aee85",
+    "semantic_hash": "5ddb70bf950d2f234ee81a248d2aee85"
+  },
+  "source/refstubs/MissionPlanner/MissionPlanner.csproj": {
+    "mtime": 1796822770.0,
+    "seen": 1797590879.7817369,
+    "ast_hash": "ce1ca1204e21b688f9a0a2400fb72f91",
+    "semantic_hash": "ce1ca1204e21b688f9a0a2400fb72f91"
+  },
+  "source/refstubs/MissionPlanner/Types.cs": {
+    "mtime": 1796822770.0,
+    "seen": 1797590879.781739,
+    "ast_hash": "be5ef757a2c868be01cfc2751a91cbe9",
+    "semantic_hash": "be5ef757a2c868be01cfc2751a91cbe9"
+  },
+  "source/src/QuickData.Core/Bars.cs": {
+    "mtime": 1797010042.0,
+    "seen": 1797590879.781741,
+    "ast_hash": "826283e4e901c707ffb49e91d00906b1",
+    "semantic_hash": "826283e4e901c707ffb49e91d00906b1"
+  },
+  "source/src/QuickData.Core/BatteryLimits.cs": {
+    "mtime": 1797290722.0,
+    "seen": 1797590879.7817426,
+    "ast_hash": "65e574dad58944e63afabea0b66382d5",
+    "semantic_hash": "65e574dad58944e63afabea0b66382d5"
+  },
+  "source/src/QuickData.Core/BatteryPackTracker.cs": {
+    "mtime": 1797347530.0,
+    "seen": 1797590879.7817442,
+    "ast_hash": "692deed75a9d3cb58443ceb89592dbbf",
+    "semantic_hash": "692deed75a9d3cb58443ceb89592dbbf"
+  },
+  "source/src/QuickData.Core/Countdown.cs": {
+    "mtime": 1797293854.0,
+    "seen": 1797590879.7817454,
+    "ast_hash": "102ac6cdb9d40df0c9a8ffe589870867",
+    "semantic_hash": "102ac6cdb9d40df0c9a8ffe589870867"
+  },
+  "source/src/QuickData.Core/Endurance.cs": {
+    "mtime": 1797176892.0,
+    "seen": 1797590879.7817466,
+    "ast_hash": "f6b0f9da2d5db2d712685dd59341de84",
+    "semantic_hash": "f6b0f9da2d5db2d712685dd59341de84"
+  },
+  "source/src/QuickData.Core/EscCurrent.cs": {
+    "mtime": 1797189600.0,
+    "seen": 1797590879.7817485,
+    "ast_hash": "b2ca48e5c512797c8a2930537f2146f3",
+    "semantic_hash": "b2ca48e5c512797c8a2930537f2146f3"
+  },
+  "source/src/QuickData.Core/FaultTracker.cs": {
+    "mtime": 1796822442.0,
+    "seen": 1797590879.78175,
+    "ast_hash": "a360d66322ddef96f76e20afd68ec2c3",
+    "semantic_hash": "a360d66322ddef96f76e20afd68ec2c3"
+  },
+  "source/src/QuickData.Core/GpsHealth.cs": {
+    "mtime": 1797082422.0,
+    "seen": 1797590879.7817516,
+    "ast_hash": "1e0ac00820f193706eb13ee7f6d43aa6",
+    "semantic_hash": "1e0ac00820f193706eb13ee7f6d43aa6"
+  },
+  "source/src/QuickData.Core/LastDataHold.cs": {
+    "mtime": 1796929182.0,
+    "seen": 1797590879.781753,
+    "ast_hash": "cdde0c503c2bda125ecdc08f77a9097c",
+    "semantic_hash": "cdde0c503c2bda125ecdc08f77a9097c"
+  },
+  "source/src/QuickData.Core/MovingAverage.cs": {
+    "mtime": 1796823882.0,
+    "seen": 1797590879.7817547,
+    "ast_hash": "6d3949803fb366560cb5b0c5f55d8122",
+    "semantic_hash": "6d3949803fb366560cb5b0c5f55d8122"
+  },
+  "source/src/QuickData.Core/PerfMonitor.cs": {
+    "mtime": 1797238364.0,
+    "seen": 1797590879.7817566,
+    "ast_hash": "043e3362c0afb0561952ec1582bc86f1",
+    "semantic_hash": "043e3362c0afb0561952ec1582bc86f1"
+  },
+  "source/src/QuickData.Core/QuickData.Core.csproj": {
+    "mtime": 1796822530.0,
+    "seen": 1797590879.7817583,
+    "ast_hash": "b2493695e7517847e028dee1189674be",
+    "semantic_hash": "b2493695e7517847e028dee1189674be"
+  },
+  "source/src/QuickData.Core/QuickDataOptions.cs": {
+    "mtime": 1797500358.0,
+    "seen": 1797590879.7817597,
+    "ast_hash": "3d9f622cf8b6d1099de75b4a4b13d2a4",
+    "semantic_hash": "3d9f622cf8b6d1099de75b4a4b13d2a4"
+  },
+  "source/src/QuickData.Core/Range.cs": {
+    "mtime": 1797383384.0,
+    "seen": 1797590879.7817612,
+    "ast_hash": "40ff50076ca40ef4b37e57d5763aa851",
+    "semantic_hash": "40ff50076ca40ef4b37e57d5763aa851"
+  },
+  "source/src/QuickData.Core/ReflectionTelemetrySource.cs": {
+    "mtime": 1797189610.0,
+    "seen": 1797590879.7817628,
+    "ast_hash": "4eebbdf9a8b7fc75a7f673433a6fe73a",
+    "semantic_hash": "4eebbdf9a8b7fc75a7f673433a6fe73a"
+  },
+  "source/src/QuickData.Core/Telemetry.cs": {
+    "mtime": 1797293898.0,
+    "seen": 1797590879.781764,
+    "ast_hash": "16173257678a38e027338a2848c2fce0",
+    "semantic_hash": "16173257678a38e027338a2848c2fce0"
+  },
+  "source/src/QuickData.Core/TelemetryPresenter.cs": {
+    "mtime": 1797293900.0,
+    "seen": 1797590879.7817655,
+    "ast_hash": "a1f5fce30c9ec104101f1c109b1e02d3",
+    "semantic_hash": "a1f5fce30c9ec104101f1c109b1e02d3"
+  },
+  "source/src/QuickData.Core/VehicleParams.cs": {
+    "mtime": 1797009984.0,
+    "seen": 1797590879.7817671,
+    "ast_hash": "04c76d5284bca7e8a502b6437543ca76",
+    "semantic_hash": "04c76d5284bca7e8a502b6437543ca76"
+  },
+  "source/src/QuickData.Core/ViewState.cs": {
+    "mtime": 1797293898.0,
+    "seen": 1797590879.7817688,
+    "ast_hash": "2ff7d4a2da9123f3c87c8a0625ff22cc",
+    "semantic_hash": "2ff7d4a2da9123f3c87c8a0625ff22cc"
+  },
+  "source/src/QuickData.Core/WindowLayout.cs": {
+    "mtime": 1797293898.0,
+    "seen": 1797590879.7817702,
+    "ast_hash": "00fb46a9445bcc556f541436837a0a7a",
+    "semantic_hash": "00fb46a9445bcc556f541436837a0a7a"
+  },
+  "source/src/QuickData.Core/WindowPlacement.cs": {
+    "mtime": 1796991340.0,
+    "seen": 1797590879.7817717,
+    "ast_hash": "7bbe0c6f9271e3c981d58ffc81abdf3b",
+    "semantic_hash": "7bbe0c6f9271e3c981d58ffc81abdf3b"
+  },
+  "source/src/QuickData.Plugin/Edition.cs": {
+    "mtime": 1797100544.0,
+    "seen": 1797590879.781773,
+    "ast_hash": "eec90364e58d89e952861a262d4bd5a0",
+    "semantic_hash": "eec90364e58d89e952861a262d4bd5a0"
+  },
+  "source/src/QuickData.Plugin/FileSettingsStore.cs": {
+    "mtime": 1797260946.0,
+    "seen": 1797590879.7817745,
+    "ast_hash": "1b40c0e68e7442c1f63776b248c3c0a6",
+    "semantic_hash": "1b40c0e68e7442c1f63776b248c3c0a6"
+  },
+  "source/src/QuickData.Plugin/Log.cs": {
+    "mtime": 1797100544.0,
+    "seen": 1797590879.781776,
+    "ast_hash": "5b849f17aa1543ab721bc95904a61576",
+    "semantic_hash": "5b849f17aa1543ab721bc95904a61576"
+  },
+  "source/src/QuickData.Plugin/QuickData.Plugin.csproj": {
+    "mtime": 1797103742.0,
+    "seen": 1797590879.7817774,
+    "ast_hash": "5647fbb7bb67dc9dc081cec006171c44",
+    "semantic_hash": "5647fbb7bb67dc9dc081cec006171c44"
+  },
+  "source/src/QuickData.Plugin/QuickDataForm.cs": {
+    "mtime": 1797413632.0,
+    "seen": 1797590879.781779,
+    "ast_hash": "189c6eeca8d1b24af944775e01d24a7c",
+    "semantic_hash": "189c6eeca8d1b24af944775e01d24a7c"
+  },
+  "source/src/QuickData.Plugin/QuickDataPlugin.cs": {
+    "mtime": 1797412758.0,
+    "seen": 1797590879.7817802,
+    "ast_hash": "1b50bea28f4d48dc1cb3a63742bee614",
+    "semantic_hash": "1b50bea28f4d48dc1cb3a63742bee614"
+  },
+  "source/src/QuickData.Plugin/QuickDataRenderer.cs": {
+    "mtime": 1797293912.0,
+    "seen": 1797590879.7817814,
+    "ast_hash": "ab89f56ee55fa4b5c3c1796f10eb4488",
+    "semantic_hash": "ab89f56ee55fa4b5c3c1796f10eb4488"
+  },
+  "source/src/QuickData.Plugin/WindowMenu.cs": {
+    "mtime": 1797345124.0,
+    "seen": 1797590879.7817829,
+    "ast_hash": "150a562bf4cea7d91a14218784be3627",
+    "semantic_hash": "150a562bf4cea7d91a14218784be3627"
+  },
+  "source/tests/QuickData.Plugin.Tests/NewPackAndGpsHealthTests.cs": {
+    "mtime": 1797385020.0,
+    "seen": 1797590879.7817843,
+    "ast_hash": "a5faa66cadfa3f5c78053a68806acd6c",
+    "semantic_hash": "a5faa66cadfa3f5c78053a68806acd6c"
+  },
+  "source/tests/QuickData.Plugin.Tests/PluginUiTests.cs": {
+    "mtime": 1797500526.0,
+    "seen": 1797590879.7817855,
+    "ast_hash": "b6edd708c0b1f1269c6e1fa04e7f3c83",
+    "semantic_hash": "b6edd708c0b1f1269c6e1fa04e7f3c83"
+  },
+  "source/tests/QuickData.Plugin.Tests/QuickData.Plugin.Tests.csproj": {
+    "mtime": 1796822982.0,
+    "seen": 1797590879.781788,
+    "ast_hash": "b4bc9e18f4fcf08a0f19654c4827633b",
+    "semantic_hash": "b4bc9e18f4fcf08a0f19654c4827633b"
+  },
+  "source/tests/QuickData.Plugin.Tests/TestText.cs": {
+    "mtime": 1797259458.0,
+    "seen": 1797590879.7817895,
+    "ast_hash": "3fb355c67134bb439b2bd77e33efa896",
+    "semantic_hash": "3fb355c67134bb439b2bd77e33efa896"
+  },
+  "source/tests/QuickData.Tests/BatteryLimitsTests.cs": {
+    "mtime": 1797290778.0,
+    "seen": 1797590879.7817914,
+    "ast_hash": "9ec935e96574edd2dc486e15e9a52009",
+    "semantic_hash": "9ec935e96574edd2dc486e15e9a52009"
+  },
+  "source/tests/QuickData.Tests/CountdownTests.cs": {
+    "mtime": 1797290778.0,
+    "seen": 1797590879.7817929,
+    "ast_hash": "c92913e6e6944776fd0c27ac30b8ee6e",
+    "semantic_hash": "c92913e6e6944776fd0c27ac30b8ee6e"
+  },
+  "source/tests/QuickData.Tests/EscCurrentTests.cs": {
+    "mtime": 1797290778.0,
+    "seen": 1797590879.7817943,
+    "ast_hash": "0d7adb3b902b7b67fe1cca7558f6eba5",
+    "semantic_hash": "0d7adb3b902b7b67fe1cca7558f6eba5"
+  },
+  "source/tests/QuickData.Tests/GpsHealthTests.cs": {
+    "mtime": 1797115640.0,
+    "seen": 1797590879.7817955,
+    "ast_hash": "c3c78c10f80c6af0e74745b3b04c0555",
+    "semantic_hash": "c3c78c10f80c6af0e74745b3b04c0555"
+  },
+  "source/tests/QuickData.Tests/ManualPackTests.cs": {
+    "mtime": 1797023314.0,
+    "seen": 1797590879.7817972,
+    "ast_hash": "afe919e37f66e8c9901bdd0b794e9b7c",
+    "semantic_hash": "afe919e37f66e8c9901bdd0b794e9b7c"
+  },
+  "source/tests/QuickData.Tests/QuickData.Tests.csproj": {
+    "mtime": 1796913718.0,
+    "seen": 1797590879.7817984,
+    "ast_hash": "1a277c24ae91cdfbe19363cebfcae08d",
+    "semantic_hash": "1a277c24ae91cdfbe19363cebfcae08d"
+  },
+  "source/tests/QuickData.Tests/RangeTests.cs": {
+    "mtime": 1797383432.0,
+    "seen": 1797590879.7818,
+    "ast_hash": "49dbf8b7058cf6dae200747202a6da1c",
+    "semantic_hash": "49dbf8b7058cf6dae200747202a6da1c"
+  },
+  "source/tests/QuickData.Tests/ReflectionTelemetrySourceTests.cs": {
+    "mtime": 1797189732.0,
+    "seen": 1797590879.7818017,
+    "ast_hash": "ef61d1de4f590d7a6161763790648318",
+    "semantic_hash": "ef61d1de4f590d7a6161763790648318"
+  },
+  "source/tests/QuickData.Tests/Shim/NUnitShim.cs": {
+    "mtime": 1797103104.0,
+    "seen": 1797590879.781803,
+    "ast_hash": "bfad05f556b4f6ceeb0bb28e68608c31",
+    "semantic_hash": "bfad05f556b4f6ceeb0bb28e68608c31"
+  },
+  "source/tests/QuickData.Tests/SupportTests.cs": {
+    "mtime": 1797500408.0,
+    "seen": 1797590879.7818048,
+    "ast_hash": "b14fd43d68a9f5d6a6a2f03239792e83",
+    "semantic_hash": "b14fd43d68a9f5d6a6a2f03239792e83"
+  },
+  "source/tests/QuickData.Tests/TelemetryPresenterTests.cs": {
+    "mtime": 1797294156.0,
+    "seen": 1797590879.7818062,
+    "ast_hash": "06d6878a6b74da5488bce491ad8ffbea",
+    "semantic_hash": "06d6878a6b74da5488bce491ad8ffbea"
+  },
+  "source/tools/audit-mp-api.sh": {
+    "mtime": 1797385002.0,
+    "seen": 1797590879.7818077,
+    "ast_hash": "5181dea85e2d79c5110a60fe0f47fae0",
+    "semantic_hash": "5181dea85e2d79c5110a60fe0f47fae0"
+  },
+  "source/tools/cached-csc.sh": {
+    "mtime": 1797103088.0,
+    "seen": 1797590879.781809,
+    "ast_hash": "b0d190a6845eff8f3491430eee9354c3",
+    "semantic_hash": "b0d190a6845eff8f3491430eee9354c3"
+  },
+  "source/tools/display.sh": {
+    "mtime": 1797103994.0,
+    "seen": 1797590879.7818108,
+    "ast_hash": "5c9f53126b259de600bb3e2eed4a9f4e",
+    "semantic_hash": "5c9f53126b259de600bb3e2eed4a9f4e"
+  },
+  "source/tools/e2e/fake_log4net.cs": {
+    "mtime": 1796913894.0,
+    "seen": 1797590879.781812,
+    "ast_hash": "f670fe5d6358216e8d7b3b86a5f9cbf2",
+    "semantic_hash": "f670fe5d6358216e8d7b3b86a5f9cbf2"
+  },
+  "source/tools/e2e/fake_mp.cs": {
+    "mtime": 1797189664.0,
+    "seen": 1797590879.7818136,
+    "ast_hash": "6e0f6a436462d6d85a6a4664e3bfc8e6",
+    "semantic_hash": "6e0f6a436462d6d85a6a4664e3bfc8e6"
+  },
+  "source/tools/e2e/harness.cs": {
+    "mtime": 1797412766.0,
+    "seen": 1797590879.781815,
+    "ast_hash": "99c7184ab9ae3d0ae712400ce18bbe6e",
+    "semantic_hash": "99c7184ab9ae3d0ae712400ce18bbe6e"
+  },
+  "source/tools/e2e/run.sh": {
+    "mtime": 1797411206.0,
+    "seen": 1797590879.7818165,
+    "ast_hash": "3ca511f4cf8d175554339ace03ed00b4",
+    "semantic_hash": "3ca511f4cf8d175554339ace03ed00b4"
+  },
+  "source/tools/e2e/side_by_side.cs": {
+    "mtime": 1797101310.0,
+    "seen": 1797590879.781818,
+    "ast_hash": "181acc428aec291d2a2b08fe40156065",
+    "semantic_hash": "181acc428aec291d2a2b08fe40156065"
+  },
+  "source/tools/e2e/side_by_side.sh": {
+    "mtime": 1797500408.0,
+    "seen": 1797590879.7818193,
+    "ast_hash": "d95f79de79d9900068e63c68e849a66b",
+    "semantic_hash": "d95f79de79d9900068e63c68e849a66b"
+  },
+  "source/tools/perf/bench.cs": {
+    "mtime": 1796930118.0,
+    "seen": 1797590879.781821,
+    "ast_hash": "d0a69ea55821ce71e00778eb827d7180",
+    "semantic_hash": "d0a69ea55821ce71e00778eb827d7180"
+  },
+  "source/tools/perf/run.sh": {
+    "mtime": 1797103994.0,
+    "seen": 1797590879.7818227,
+    "ast_hash": "28b853af28a1fb8330e2ef6b17579fc0",
+    "semantic_hash": "28b853af28a1fb8330e2ef6b17579fc0"
+  },
+  "README.md": {
+    "mtime": 1797500648.0,
+    "seen": 1797590879.7818244,
+    "ast_hash": "cdd973776803c9dfe31bf6091d0a3402",
+    "semantic_hash": "cdd973776803c9dfe31bf6091d0a3402"
+  },
+  "source/CLAUDE.md": {
+    "mtime": 1797500408.0,
+    "seen": 1797590879.7818258,
+    "ast_hash": "400970a097294fecaba9fd67579965ec",
+    "semantic_hash": "400970a097294fecaba9fd67579965ec"
+  },
+  "source/README.md": {
+    "mtime": 1797500408.0,
+    "seen": 1797590879.781827,
+    "ast_hash": "cdd973776803c9dfe31bf6091d0a3402",
+    "semantic_hash": "cdd973776803c9dfe31bf6091d0a3402"
+  },
+  "source/TESTING.md": {
+    "mtime": 1797500648.0,
+    "seen": 1797590879.7818286,
+    "ast_hash": "c445efc5b59b76f62a2b33deeae33d5c",
+    "semantic_hash": "c445efc5b59b76f62a2b33deeae33d5c"
+  },
+  "source/docs/guide-ru/index.html": {
+    "mtime": 1797500408.0,
+    "seen": 1797590879.78183,
+    "ast_hash": "8e84ba333c81e197cb99348556edb906",
+    "semantic_hash": "8e84ba333c81e197cb99348556edb906"
+  },
+  "QuickData-2.5.22-RU.png": {
+    "mtime": 1797500648.0,
+    "seen": 1797590879.7818317,
+    "ast_hash": "ffe315d85d1137e50c1921d3592d20b6",
+    "semantic_hash": "ffe315d85d1137e50c1921d3592d20b6"
+  },
+  "source/docs/states.png": {
+    "mtime": 1797290972.0,
+    "seen": 1797590879.7818332,
+    "ast_hash": "9fe0caf5093f856612bfa1e74da79d18",
+    "semantic_hash": "9fe0caf5093f856612bfa1e74da79d18"
+  }
+}

@@ -262,14 +262,14 @@ namespace QuickData.Tests
             Assert.AreEqual(3600, TelemetryPresenter.TimeLeftOf(s), 1e-6, "worked out: 100 Ah ÷ 100 A");
             Assert.AreEqual(300, TelemetryPresenter.ManualEtaSeconds(s), 1e-6);
 
-            TelemetrySnapshot smoothed = s.With(s.CurrentA, s.UsedMah, s.FlightCurrentA, s.ClosingSpeedMps, GpsAlert.None, 754.4, 245.9);
+            TelemetrySnapshot smoothed = s.With(s.CurrentA, s.UsedMah, s.CapacityMah, s.FlightCurrentA, s.ClosingSpeedMps, GpsAlert.None, 754.4, 245.9, false, null);
             Assert.AreEqual(754.4, TelemetryPresenter.TimeLeftOf(smoothed), 1e-9);
             Assert.AreEqual(245.9, TelemetryPresenter.ManualEtaSeconds(smoothed), 1e-9);
-            Assert.AreEqual(754.4, TelemetryPresenter.TimeLeftOf(smoothed.WithUsedMah(1)), 1e-9, "kept by later copies");
+            Assert.AreEqual(754.4, TelemetryPresenter.TimeLeftOf(smoothed.WithGps(GpsQuality.Unknown)), 1e-9, "kept by later copies");
             ViewState v = p.Build(smoothed);
             Assert.AreEqual("12:34", v.Field(FieldId.TimeLeft).Value);
             Assert.AreEqual("4:05", v.Field(FieldId.ManualEta).Value);
-            Assert.IsTrue(double.IsNaN(TelemetryPresenter.TimeLeftOf(s.With(s.CurrentA, s.UsedMah, s.FlightCurrentA, s.ClosingSpeedMps, GpsAlert.None, double.NaN, double.NaN))), "NaN means not known");
+            Assert.IsTrue(double.IsNaN(TelemetryPresenter.TimeLeftOf(s.With(s.CurrentA, s.UsedMah, s.CapacityMah, s.FlightCurrentA, s.ClosingSpeedMps, GpsAlert.None, double.NaN, double.NaN, false, null))), "NaN means not known");
         }
     }
 }

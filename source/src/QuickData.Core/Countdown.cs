@@ -54,7 +54,7 @@ namespace QuickData.Core
         /// </summary>
         public double Update(DateTime nowUtc, double estimate, double progress)
         {
-            if (double.IsNaN(estimate) || double.IsInfinity(estimate) || estimate < 0)
+            if (!Numbers.IsFinite(estimate) || estimate < 0)
             {
                 Reset();
                 return Value;
@@ -74,7 +74,7 @@ namespace QuickData.Core
             }
 
             _last = nowUtc;
-            double step = double.IsNaN(progress) || double.IsInfinity(progress) || progress < 0 ? dt : progress;
+            double step = !Numbers.IsFinite(progress) || progress < 0 ? dt : progress;
             double predicted = Math.Max(0, Value - step); // the clock (or the odometer) runs down
             double diff = estimate - predicted;
             bool worse = _lowerIsWorse ? diff < 0 : diff > 0;
@@ -126,8 +126,8 @@ namespace QuickData.Core
         /// <summary>Takes the distance to home and the closing speed; returns the ETA to show.</summary>
         public double Update(DateTime nowUtc, double distanceM, double closingMps)
         {
-            bool distanceKnown = !(double.IsNaN(distanceM) || double.IsInfinity(distanceM) || distanceM < 0);
-            bool closingKnown = !(double.IsNaN(closingMps) || double.IsInfinity(closingMps));
+            bool distanceKnown = Numbers.IsFinite(distanceM) && distanceM >= 0;
+            bool closingKnown = Numbers.IsFinite(closingMps);
             if (!distanceKnown)
             {
                 Reset();
@@ -146,12 +146,7 @@ namespace QuickData.Core
             if (!closingKnown || closingMps < HideBelowMps)
             {
                 // Turning or hovering: hold the last ETA a moment, then hide it.
-                if (_lowSince is null || nowUtc < _lowSince.Value)
-                {
-                    _lowSince = nowUtc;
-                }
-
-                if ((nowUtc - _lowSince.Value).TotalSeconds >= HideAfterSeconds)
+                if (Since.Seconds(ref _lowSince, nowUtc) >= HideAfterSeconds)
                 {
                     Reset();
                 }

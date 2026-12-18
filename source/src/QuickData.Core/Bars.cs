@@ -51,7 +51,7 @@ namespace QuickData.Core
     {
         /// <summary>Clamps to 0–1; NaN and ±∞ give NaN.</summary>
         public static double Clamp01(double v) =>
-            double.IsNaN(v) || double.IsInfinity(v) ? double.NaN : v < 0 ? 0 : v > 1 ? 1 : v;
+            !Numbers.IsFinite(v) ? double.NaN : v < 0 ? 0 : v > 1 ? 1 : v;
 
         /// <summary>
         /// Width in whole pixels of a fill of <paramref name="fraction"/> on a track
@@ -60,7 +60,7 @@ namespace QuickData.Core
         /// </summary>
         public static int FillPixels(double fraction, int trackPx)
         {
-            if (trackPx <= 0 || double.IsNaN(fraction) || double.IsInfinity(fraction))
+            if (trackPx <= 0 || !Numbers.IsFinite(fraction))
             {
                 return -1;
             }
@@ -78,7 +78,7 @@ namespace QuickData.Core
         /// <summary>Pixel position of a mark, 0 … trackPx; -1 for "no mark".</summary>
         public static int TickPixel(double fraction, int trackPx)
         {
-            if (trackPx <= 0 || double.IsNaN(fraction) || double.IsInfinity(fraction))
+            if (trackPx <= 0 || !Numbers.IsFinite(fraction))
             {
                 return -1;
             }

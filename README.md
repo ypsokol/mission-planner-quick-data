@@ -196,7 +196,7 @@ enter are kept.
 | `QuickData_RefreshHz` | 10 | 1–20 |
 | `QuickData_TopMost` | true | true / false |
 | `QuickData_OpenAtStart` | false | written by the window: true while open, false when closed with ✕ |
-| `QuickData_Bounds` | top-right of Mission Planner | `x,y,width,height` (written by the window) |
+| `QuickData_Bounds` | top-right of the screen under the mouse | `x,y,width,height` (written by the window) |
 | `QuickData_PackBaselineMah`, `QuickData_PackRestV`, `QuickData_PackExtraMah` | written by the plugin | pack state; delete all three to count from the flight controller's boot again |
 
 ## Build
@@ -296,7 +296,7 @@ after 30 s and then every 5 minutes (`QuickData: perf over 30 s: … UI-thread t
 The plugin changes nothing outside its own window and its own settings file.
 
 * **Vehicle:** sends nothing: no parameters, commands, modes, overrides or stream-rate requests.
-* **Vehicle data:** read by name from a fixed list of public members (50 names: the vehicle list
+* **Vehicle data:** read by name from a fixed list of public members (48 names: the vehicle list
   and selection, `cs` values including the ESC currents, three unit multipliers, the parameter
   list). Only public fields and property getters are read; setters and methods are never called.
   `verticalspeed` is deliberately not used (its getter writes to Mission Planner's field), nor the

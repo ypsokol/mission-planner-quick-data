@@ -397,13 +397,13 @@ namespace QuickData.Tests
         {
             var sb = new System.Text.StringBuilder();
             Type t = o.GetType();
-            foreach (System.Reflection.PropertyInfo p in t.GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
+            foreach (System.Reflection.PropertyInfo p in t.GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public).OrderBy(m => m.Name, StringComparer.Ordinal)) // reflection order is not stable on .NET Framework
             {
                 if (p.GetIndexParameters().Length > 0 || !p.CanRead) continue;
                 sb.Append(p.Name).Append('=').Append(Convert.ToString(p.GetValue(o), System.Globalization.CultureInfo.InvariantCulture)).Append(';');
             }
 
-            foreach (System.Reflection.FieldInfo f in t.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+            foreach (System.Reflection.FieldInfo f in t.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).OrderBy(m => m.Name, StringComparer.Ordinal))
             {
                 sb.Append(f.Name).Append('=').Append(Convert.ToString(f.GetValue(o), System.Globalization.CultureInfo.InvariantCulture)).Append(';');
             }
@@ -422,7 +422,7 @@ namespace QuickData.Tests
         private static string Statics(Type t)
         {
             var sb = new System.Text.StringBuilder();
-            foreach (System.Reflection.FieldInfo f in t.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+            foreach (System.Reflection.FieldInfo f in t.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).OrderBy(m => m.Name, StringComparer.Ordinal))
             {
                 sb.Append(f.Name).Append('=').Append(Convert.ToString(f.GetValue(null), System.Globalization.CultureInfo.InvariantCulture)).Append(';');
             }
@@ -672,7 +672,7 @@ namespace QuickData.Tests
         public void MissingRequiredMember_ThrowsWithItsName()
         {
             var ex = Assert.Throws<MissingMemberException>(() => Reader(typeof(MainNoSysid)).Read());
-            StringAssertContains("sysidcurrent", ex.Message);
+            StringAssertContains("sysidcurrent", ex!.Message); // NUnit 3.14 annotates Throws as nullable; the shim does not
         }
 
         [Test]

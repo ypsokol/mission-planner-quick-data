@@ -143,7 +143,7 @@ namespace QuickData.Core
             double lng = OptionalNumber(csType, cs, "lng");
             // (0, 0) is Mission Planner's value before any position; out-of-range coordinates are
             // kept so the distance can be shown greyed (see GpsQuality.PositionOutOfRange).
-            bool noPosition = (lat == 0 && lng == 0) || double.IsNaN(lat) || double.IsNaN(lng) || double.IsInfinity(lat) || double.IsInfinity(lng);
+            bool noPosition = (lat == 0 && lng == 0) || !Numbers.IsFinite(lat) || !Numbers.IsFinite(lng);
             var gps = new GpsQuality(
                 noPosition ? double.NaN : lat,
                 noPosition ? double.NaN : lng,

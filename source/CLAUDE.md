@@ -42,7 +42,7 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
   benchmark vs previous DLL (run twice or 40 s: noise is ±0.3 %); RU guide: edit
   `docs/guide-ru/index.html` (version is the QD_VERSION placeholder), then
   `docs/guide-ru/build.sh <out>`; zip
-  `QuickData-x.y.z/{plugin, plugin-side-by-side, source (tar --exclude bin --exclude obj), README.md, QuickData-x.y.z-RU.png}`;
+  `QuickData-x.y.z/{plugin, plugin-side-by-side, source (tar --exclude bin --exclude obj), README.md, QuickData-x.y.z-RU.png}` (README.md = a copy of `source/README.md`: edit only that one);
   unzip into a fresh dir and run `./build-offline.sh --quick` there before sending.
 
 ## Design (approved "Pro classic", variant G)
@@ -162,7 +162,7 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
   yet" (Mission Planner shows 0 before its first battery message). A rebooted copter on the ground
   stays at exactly 0, so Battery showed `--` and New pack said `(no data)` until current flowed.
   Owner chose the manual fix only (no automatic reset): the form tracks `_zeroCountSince` (live link,
-  count == 0); after `ZeroCountSeconds` (3 s) `CanReset/ManualReset(fc, zeroConfirmed: true)` accept 0.
+  count == 0, now in Core `FlightTracking`); after `ZeroCountSeconds` (3 s) `CanReset/ManualReset(fc, zeroConfirmed: true)` accept 0.
 
 ## Cleanup (2.5.13)
 

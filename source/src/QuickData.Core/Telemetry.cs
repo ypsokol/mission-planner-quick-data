@@ -64,7 +64,7 @@ namespace QuickData.Core
             ClimbRateMps = climbRateMps;
         }
 
-        /// <summary>True when the telemetry port is open (or a log is being replayed).</summary>
+        /// <summary>True when a vehicle is selected and has sent a packet recently (false in <see cref="Disconnected"/>); the link object itself is never queried.</summary>
         public bool PortOpen { get; }
 
         /// <summary>Age of the last valid MAVLink packet; null when none has been received.</summary>
@@ -102,7 +102,7 @@ namespace QuickData.Core
 
         /// <summary>
         /// Charge used, mAh. As read: the flight controller's count since boot. After
-        /// <see cref="WithUsedMah"/>: the count for the pack now fitted. NaN when unknown.
+        /// <see cref="With"/>: the count for the pack now fitted. NaN when unknown.
         /// </summary>
         public double UsedMah { get; }
 
@@ -115,7 +115,7 @@ namespace QuickData.Core
         /// <summary>GPS fix type as Mission Planner reports it (0 no GPS, 1 no fix, 2 2D, 3 3D, 4 DGPS, 5 RTK float, 6 RTK fixed); NaN when unknown.</summary>
         public double GpsFix { get; }
 
-        /// <summary>The vehicle parameters the window uses (RTL and battery).</summary>
+        /// <summary>The vehicle parameters the window uses (only BATT_CAPACITY, see <see cref="VehicleParams.Names"/>).</summary>
         public VehicleParams Params { get; }
 
         /// <summary>Average current while flying (see <see cref="FlightCurrent"/>), amps; NaN when not available.</summary>
@@ -143,7 +143,7 @@ namespace QuickData.Core
         public GpsAlert GpsAlert { get; }
 
         /// <summary>True when the GPS is known to have less than a 3D fix (position frozen in Mission Planner).</summary>
-        public bool GpsBelow3D => !double.IsNaN(GpsFix) && !double.IsInfinity(GpsFix) && GpsFix < 2.5;
+        public bool GpsBelow3D => Numbers.IsFinite(GpsFix) && GpsFix < 2.5;
 
         /// <summary>
         /// True when the position should not be trusted: less than a 3D fix, or coordinates outside
@@ -151,25 +151,12 @@ namespace QuickData.Core
         /// </summary>
         public bool PositionUntrusted => GpsBelow3D || Gps.PositionOutOfRange;
 
-        /// <summary>A copy with a different used-charge value (the current pack's share).</summary>
-        public TelemetrySnapshot WithUsedMah(double usedMah) => With(usedMah, FlightCurrentA, ClosingSpeedMps, GpsAlert);
-
-        /// <summary>A copy with the pack's used charge, the flying average current, the closing speed and the GPS alert filled in.</summary>
-        public TelemetrySnapshot With(double usedMah, double flightCurrentA, double closingSpeedMps = double.NaN, GpsAlert gpsAlert = default) =>
-            With(CurrentA, usedMah, flightCurrentA, closingSpeedMps, gpsAlert, TimeLeftS, ManualEtaS);
-
         /// <summary>
-        /// As <see cref="With(double, double, double, GpsAlert)"/>, also with the current to show
-        /// (battery and ESCs combined) and the smoothed time left and Manual ETA.
+        /// The window's one copy per update: the current to show (battery and ESCs combined), the pack's used
+        /// charge, the capacity in use (a menu choice may replace BATT_CAPACITY), the flying average current,
+        /// the closing speed, the GPS alert, the smoothed time left and Manual ETA, the "OVER 327 A" tag flag
+        /// (see <see cref="CurrentLimitWatch"/>) and the range to show.
         /// </summary>
-        public TelemetrySnapshot With(double currentA, double usedMah, double flightCurrentA, double closingSpeedMps, GpsAlert gpsAlert, double? timeLeftS, double? manualEtaS) =>
-            With(currentA, usedMah, flightCurrentA, closingSpeedMps, gpsAlert, timeLeftS, manualEtaS, CurrentAtLimit);
-
-        /// <summary>As the overload above, also with the "OVER 327 A" tag flag (see <see cref="CurrentLimitWatch"/>).</summary>
-        public TelemetrySnapshot With(double currentA, double usedMah, double flightCurrentA, double closingSpeedMps, GpsAlert gpsAlert, double? timeLeftS, double? manualEtaS, bool currentAtLimit) =>
-            With(currentA, usedMah, CapacityMah, flightCurrentA, closingSpeedMps, gpsAlert, timeLeftS, manualEtaS, currentAtLimit, RangeKm);
-
-        /// <summary>As the overload above, also with the capacity to use (a menu choice may replace BATT_CAPACITY) and the range to show.</summary>
         public TelemetrySnapshot With(double currentA, double usedMah, double capacityMah, double flightCurrentA, double closingSpeedMps, GpsAlert gpsAlert,
             double? timeLeftS, double? manualEtaS, bool currentAtLimit, double? rangeKm) =>
             new TelemetrySnapshot(PortOpen, TimeSinceLastPacket, AltitudeM, GroundSpeedMps, DistanceToHomeM,
@@ -182,14 +169,13 @@ namespace QuickData.Core
                 BatteryVoltageV, CurrentA, Mode, PortName, BaudRate, ClimbRateMps, UsedMah, CapacityMah, Armed,
                 GpsFix, Params, FlightCurrentA, ClosingSpeedMps, gps, GpsAlert, TimeLeftS, ManualEtaS, EscCurrentA, CurrentAtLimit, RangeKm);
 
-
         /// <summary>Flight mode name as reported by Mission Planner.</summary>
         public string? Mode { get; }
 
-        /// <summary>Port name, for example COM5 or UDP.</summary>
+        /// <summary>Footer text naming the vehicle, for example "SYSID 1" (the link object is never queried).</summary>
         public string? PortName { get; }
 
-        /// <summary>Baud rate; 0 or less when not applicable.</summary>
+        /// <summary>Baud rate; 0 or less when not applicable (the reader never sets it: the link object is never queried).</summary>
         public int BaudRate { get; }
 
         /// <summary>A snapshot representing "no vehicle connected".</summary>
@@ -244,7 +230,7 @@ namespace QuickData.Core
         /// </summary>
         public static double ToSi(double displayValue, double multiplier)
         {
-            if (double.IsNaN(multiplier) || double.IsInfinity(multiplier) || Math.Abs(multiplier) < 1e-9)
+            if (!Numbers.IsFinite(multiplier) || Math.Abs(multiplier) < 1e-9)
             {
                 return displayValue;
             }

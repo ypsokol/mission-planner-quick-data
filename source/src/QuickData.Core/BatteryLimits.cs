@@ -28,16 +28,12 @@ namespace QuickData.Core
         /// <summary>Takes the battery sensor's current as read (not combined with the ESCs); returns true when the tag just appeared.</summary>
         public bool Update(DateTime nowUtc, double batteryA)
         {
-            bool atLimit = !double.IsNaN(batteryA) && !double.IsInfinity(batteryA) && batteryA >= LimitA;
+            bool atLimit = Numbers.IsFinite(batteryA) && batteryA >= LimitA;
             if (atLimit)
             {
                 _belowSince = null;
-                if (_atLimitSince is null || nowUtc < _atLimitSince.Value)
-                {
-                    _atLimitSince = nowUtc;
-                }
-
-                if (!Active && (nowUtc - _atLimitSince.Value).TotalSeconds >= TriggerSeconds)
+                double held = Since.Seconds(ref _atLimitSince, nowUtc);
+                if (!Active && held >= TriggerSeconds)
                 {
                     Active = true;
                     return true;
@@ -49,12 +45,7 @@ namespace QuickData.Core
             _atLimitSince = null;
             if (Active)
             {
-                if (_belowSince is null || nowUtc < _belowSince.Value)
-                {
-                    _belowSince = nowUtc;
-                }
-
-                if ((nowUtc - _belowSince.Value).TotalSeconds >= ClearSeconds)
+                if (Since.Seconds(ref _belowSince, nowUtc) >= ClearSeconds)
                 {
                     Active = false;
                     _belowSince = null;
@@ -90,7 +81,7 @@ namespace QuickData.Core
 
         /// <summary>Creates a counter; <paramref name="savedMah"/> restores the current pack's saved charge.</summary>
         public ExtraLoadCounter(double savedMah = 0) =>
-            Mah = double.IsNaN(savedMah) || double.IsInfinity(savedMah) || savedMah < 0 ? 0 : savedMah;
+            Mah = !Numbers.IsFinite(savedMah) || savedMah < 0 ? 0 : savedMah;
 
         /// <summary>Charge added for the current pack, mAh.</summary>
         public double Mah { get; private set; }

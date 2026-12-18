@@ -35,28 +35,10 @@ namespace QuickData.Plugin
         private readonly FaultTracker _faults = new FaultTracker();
         private readonly QuickDataRenderer _renderer = new QuickDataRenderer();
         private readonly Timer _timer;
-        private readonly MovingAverage _currentAverage;
         private readonly LastDataHold _hold = new LastDataHold();
         private readonly Action? _persistSoon;
-        private readonly BatteryPackTracker _pack;
-        private readonly FlightCurrent _flightCurrent = new FlightCurrent();
-        private readonly ClosingSpeed _closing = new ClosingSpeed();
-        private readonly EscCurrentTotal _escCurrent = new EscCurrentTotal();
-        private double _lastLiveCurrentA = double.NaN; // combined current of the last live sample
-        private readonly CurrentLimitWatch _limit;
-        private readonly RangeEstimator _range = new RangeEstimator();
-        private double _paramCapacityMah = double.NaN; // BATT_CAPACITY as read (a menu choice may replace it)
-        private readonly ExtraLoadCounter _extra;
-        private DateTime _extraSavedAt;
-
-        // Shown time left: bad news within about 8 s, good news over about a minute.
-        private readonly CountdownSmoother _timeLeft = new CountdownSmoother(8.0, 60.0, lowerIsWorse: true);
-        private readonly ManualEtaTracker _eta = new ManualEtaTracker();
-        private readonly GpsHealthMonitor _gpsHealth = new GpsHealthMonitor();
-        private readonly AccuracyHold _accuracyHold = new AccuracyHold();
-        private readonly Func<double, double, double, double, bool> _sameAccuracyColour;
+        private readonly FlightTracking _tracking;
         private bool _menuUsed;
-        private double _lastFcUsedMah = double.NaN; // flight controller's count from the last live reading
         private DateTime _packResetUntil = DateTime.MinValue;
         private readonly Func<DateTime> _clock;
         private ViewState _state;
@@ -82,12 +64,8 @@ namespace QuickData.Plugin
             _presenter = new TelemetryPresenter(_options, CultureInfo.InvariantCulture);
             _state = _presenter.Build(TelemetrySnapshot.Disconnected);
             _clock = clock ?? (() => DateTime.UtcNow);
-            _currentAverage = new MovingAverage(TimeSpan.FromSeconds(_options.CurrentAverageSeconds));
-            _pack = new BatteryPackTracker(_options.PackBaselineMah, _options.PackReferenceV);
-            _limit = new CurrentLimitWatch();
-            _extra = new ExtraLoadCounter(_options.PackExtraMah);
+            _tracking = new FlightTracking(_options, (h0, v0, h1, v1) => _presenter.AccuracyTone(h0, v0) == _presenter.AccuracyTone(h1, v1));
             _renderer.BatteryMarks = (_options.RemainWarningPct / 100.0, _options.RemainCriticalPct / 100.0);
-            _sameAccuracyColour = (h0, v0, h1, v1) => _presenter.AccuracyTone(h0, v0) == _presenter.AccuracyTone(h1, v1);
 
             Text = WindowTitle;
             FormBorderStyle = FormBorderStyle.None;
@@ -120,7 +98,7 @@ namespace QuickData.Plugin
         internal const string PackResetText = "Pack reset";
 
         /// <summary>How long the footer confirms a manual new pack, seconds.</summary>
-        internal const double PackResetSeconds = 5;
+        private const double PackResetSeconds = 5;
 
         /// <summary>The window's right-click menu (shared for the session, see <see cref="Plugin.WindowMenu"/>), prepared for this window.</summary>
         internal ContextMenuStrip WindowMenu
@@ -143,18 +121,7 @@ namespace QuickData.Plugin
         });
 
         /// <summary>True when "New pack" can be used now: live data with a known used count (armed or not).</summary>
-        internal bool NewPackAvailable => _state.Link == LinkState.Ok && _pack.CanReset(_lastFcUsedMah, ZeroCountConfirmed);
-
-        /// <summary>
-        /// Seconds the flight controller's used count must stay exactly 0 on a live link before New pack
-        /// accepts it: longer than Mission Planner's 0 before its first battery message after connecting.
-        /// </summary>
-        internal const double ZeroCountSeconds = 3.0;
-
-        private DateTime? _zeroCountSince; // live link, count exactly 0, since
-
-        private bool ZeroCountConfirmed =>
-            _zeroCountSince is DateTime since && (_clock() - since).TotalSeconds >= ZeroCountSeconds;
+        internal bool NewPackAvailable => _state.Link == LinkState.Ok && _tracking.CanResetPack(_clock());
 
         /// <summary>Brings the menu up to date just before it opens.</summary>
         internal void UpdateMenu() => Guarded("menu", UpdateMenuCore);
@@ -163,22 +130,20 @@ namespace QuickData.Plugin
         {
             _menuUsed = true;
             Plugin.WindowMenu.Shared.Prepare(this, TopMost, NewPackAvailable, _options.ExtraLoadW, _options.CapacityAh,
-                _paramCapacityMah / 1000.0, _options.CapacityPresetsAh);
+                _tracking.ParamCapacityMah / 1000.0, _options.CapacityPresetsAh);
         }
 
         /// <summary>The pilot confirmed a new pack: the used count restarts from the flight controller's current count.</summary>
         internal void ConfirmNewPack() => Guarded("new pack", () =>
         {
-            if (!NewPackAvailable || !_pack.ManualReset(_lastFcUsedMah, ZeroCountConfirmed))
+            if (!NewPackAvailable || !_tracking.ManualNewPack(_clock()))
             {
                 Log.Info("new pack not set: no live used count");
                 return;
             }
 
-            _timeLeft.Reset(); // a fresh pack: show its time left at once, not slowly
-            _extra.NewPack();  // its own extra-load count
             Log.Info(string.Format(CultureInfo.InvariantCulture,
-                "new battery pack set by hand: used count restarts at {0:0} mAh of the flight controller's count", _pack.BaselineMah));
+                "new battery pack set by hand: used count restarts at {0:0} mAh of the flight controller's count", _tracking.Pack.BaselineMah));
             SavePackState();
             _packResetUntil = _clock().AddSeconds(PackResetSeconds);
             RefreshNow(); // show 100 % at once
@@ -366,123 +331,34 @@ namespace QuickData.Plugin
                 TelemetrySnapshot snapshot = _source.Read();
                 DateTime now = _clock();
                 LinkState link = _presenter.ClassifyLink(snapshot);
-                GpsAlert gpsAlert = GpsAlert.None;
-
-                // The higher of the battery current (stops at 327.67 A over MAVLink) and the ESCs' live total.
-                // While stale (Mission Planner's values frozen) keep the last combined value, so a current
-                // above 327 A does not fall back to the capped battery reading on the greyed screen.
-                double currentA = link == LinkState.Ok
-                    ? TelemetryPresenter.CombinedCurrent(snapshot.CurrentA, _escCurrent.Update(now, snapshot.EscCurrentA))
-                    : link == LinkState.Stale && !double.IsNaN(_lastLiveCurrentA) ? _lastLiveCurrentA : snapshot.CurrentA;
-                if (link == LinkState.Ok)
+                try
                 {
-                    _lastLiveCurrentA = currentA;
+                    snapshot = _tracking.Update(now, snapshot, link);
                 }
-
-                if (link == LinkState.Ok)
+                finally
                 {
-                    _lastFcUsedMah = snapshot.UsedMah;
-                    if (snapshot.UsedMah != 0)
+                    // Also after a failed update: a pack change it already made must still be logged and saved.
+                    if (_tracking.PackEvent != PackEvent.None)
                     {
-                        _zeroCountSince = null;
-                    }
-                    else if (_zeroCountSince is null || now < _zeroCountSince.Value)
-                    {
-                        _zeroCountSince = now;
-                    }
-                    gpsAlert = _gpsHealth.Update(now, snapshot);
-                    _currentAverage.Add(now, currentA);
-
-                    // A load the battery sensor does not see (watts): added to Used and to the flying average.
-                    _extra.Update(now, _options.ExtraLoadW, snapshot.BatteryVoltageV);
-                    _flightCurrent.Update(now, currentA + _extra.Amps, snapshot.Armed);
-                    _closing.Update(now, snapshot.DistanceToHomeM ?? double.NaN);
-                    PackEvent pack = _pack.Update(now, snapshot.UsedMah, snapshot.BatteryVoltageV, currentA, snapshot.Armed);
-                    if (pack != PackEvent.None)
-                    {
-                        OnPackEvent(pack);
+                        OnPackEvent(_tracking.PackEvent);
                     }
 
-                    // The battery sensor as read (not the ESC total): held at 327 A means the real current was higher.
-                    if (_limit.Update(now, snapshot.CurrentA))
+                    if (_tracking.LimitReached)
                     {
                         Log.Info("battery sensor at its 327 A MAVLink limit: the real current is higher (battery %, Time left may read high)");
                     }
 
-                    if (_extraSavedAt == default || now < _extraSavedAt)
+                    if (_tracking.SaveDue)
                     {
-                        _extraSavedAt = now; // first live update (or clock went back): the next save is a minute away
-                    }
-                    else if (_options.ExtraLoadW > 0 && (now - _extraSavedAt).TotalSeconds >= 60)
-                    {
-                        _extraSavedAt = now;
                         SavePackState(); // keep the extra-load count across a window or Mission Planner restart
                     }
-                }
-                else
-                {
-                    _extra.Pause();
-                    _limit.Pause();
-                }
-
-                if (link == LinkState.Ok || link == LinkState.Stale)
-                {
-                    // This pack's share of the used charge, and the flying average for time left.
-                    if (link == LinkState.Stale)
-                    {
-                        gpsAlert = _gpsHealth.Alert(now);
-                    }
-
-                    double packShare = _pack.PackShare(snapshot.UsedMah);
-                    double packUsed = double.IsNaN(packShare) ? packShare : packShare + _extra.Mah;
-                    double closing = link == LinkState.Ok ? _closing.Mps : double.NaN;
-
-                    // Capacity: the menu's choice, or BATT_CAPACITY. Changes only the plugin's maths.
-                    _paramCapacityMah = snapshot.CapacityMah;
-                    double capacityMah = _options.CapacityAh > 0 ? _options.CapacityAh * 1000.0 : snapshot.CapacityMah;
-
-                    // Range to the reserve (the red battery limit): live data only, held while stale.
-                    double rangeKm = _range.Km;
-                    if (link == LinkState.Ok)
-                    {
-                        double ahToReserve = ((capacityMah * (1 - (RangeEstimator.ReservePct / 100.0))) - packUsed) / 1000.0;
-                        rangeKm = _range.Update(now, snapshot.Armed, snapshot.GroundSpeedMps, snapshot.BatteryVoltageV,
-                            currentA + _extra.Amps, ahToReserve, _options.BatteryCriticalV);
-                    }
-
-                    // Smoothed countdowns: updated only from live data; held (not counted down) while stale.
-                    double timeLeft = link == LinkState.Ok
-                        ? _timeLeft.Update(now, TelemetryPresenter.TimeLeftSeconds(packUsed, capacityMah, _flightCurrent.AverageA))
-                        : _timeLeft.Value;
-                    double eta = link == LinkState.Ok ? _eta.Update(now, snapshot.DistanceToHomeM ?? double.NaN, closing) : double.NaN;
-                    snapshot = snapshot.With(currentA, packUsed, capacityMah, _flightCurrent.AverageA, closing, gpsAlert, timeLeft, eta,
-                        link == LinkState.Ok && _limit.Active, rangeKm); // one copy per update, as before
-                    (double h, double v) = _accuracyHold.Next(now, snapshot.Gps.HorizontalAccuracyM, snapshot.Gps.SpeedAccuracyMps, _sameAccuracyColour);
-                    if (!h.Equals(snapshot.Gps.HorizontalAccuracyM) || !v.Equals(snapshot.Gps.SpeedAccuracyMps))
-                    {
-                        snapshot = snapshot.WithGps(snapshot.Gps.WithAccuracy(h, v)); // shown numbers change at most once a second
-                    }
-                }
-                else
-                {
-                    _lastFcUsedMah = double.NaN;
-                    _zeroCountSince = null;
-                    _gpsHealth.ResetPosition(); // no jump is measured across a link loss
-                    _accuracyHold.Reset();
-                    _closing.Reset();
-                    _eta.Reset();
-                    _escCurrent.Reset();
-                    _range.Pause();
-                    _lastLiveCurrentA = double.NaN;
-                    _timeLeft.Reset();
-                    _currentAverage.Reset(); // never colour by data from before a link loss
                 }
 
                 // After a link loss keep showing the last values received (greyed), never dashes.
                 _hold.Observe(snapshot, link, now);
                 ViewState next = link == LinkState.Disconnected && _hold.Last is TelemetrySnapshot last
                     ? _presenter.BuildHeld(last, _hold.Since(now), link)
-                    : _presenter.Build(snapshot, _currentAverage.Value);
+                    : _presenter.Build(snapshot, _tracking.AverageCurrentA);
                 if (link == LinkState.Ok && now < _packResetUntil && now >= _packResetUntil.AddSeconds(-PackResetSeconds - 1))
                 {
                     next = next.WithFooterRight(PackResetText, Tone.Good);
@@ -809,7 +685,6 @@ namespace QuickData.Plugin
             _options.TopMost = TopMost;
             SaveOptions(closing: false);
             Invalidate();
-
         }
 
         private void OnMonitorDpiChanged()
@@ -842,23 +717,14 @@ namespace QuickData.Plugin
             }
         }
 
-        private void StoreOpenState(bool open, bool persist = false)
+        private void StoreOpenState(bool open, bool persist = false) => SettingsWrite("could not store the open state", () =>
         {
-            try
+            QuickDataOptions.SaveOpenAtStart(_store, open);
+            if (persist)
             {
-                QuickDataOptions.SaveOpenAtStart(_store, open);
-                if (persist)
-                {
-                    _persistSoon?.Invoke();
-                }
+                _persistSoon?.Invoke();
             }
-#pragma warning disable CA1031 // a broken settings file must never affect the window (like the other settings writes)
-            catch (Exception ex)
-#pragma warning restore CA1031
-            {
-                Log.Warn("could not store the open state", ex);
-            }
-        }
+        });
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
@@ -874,14 +740,13 @@ namespace QuickData.Plugin
             base.OnFormClosing(e);
         }
 
-        // A flight of at least 1 km just ended: blend its energy per km into the saved value.
         /// <summary>Menu choice: the extra load, watts (written to the plugin's own settings only).</summary>
         internal void ChooseExtraLoad(double watts) => Guarded("extra load", () =>
         {
             _options.ExtraLoadW = Math.Max(0, Math.Min(2000, watts));
             QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyExtraLoad, _options.ExtraLoadW);
             SavePackState(); // the extra mAh counted so far is stored now (minute saves stop when Off)
-            _extraSavedAt = _clock();
+            _tracking.ExtraSaved(_clock());
             Log.Info(string.Format(CultureInfo.InvariantCulture, "extra load set to {0:0.#} W", _options.ExtraLoadW));
         });
 
@@ -891,74 +756,71 @@ namespace QuickData.Plugin
             _options.CapacityAh = Math.Max(0, Math.Min(2000, ah));
             QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyCapacity, _options.CapacityAh);
             _persistSoon?.Invoke();
-            _timeLeft.Reset(); // show the new time left at once
+            _tracking.RestartTimeLeft(); // show the new time left at once
             Log.Info(_options.CapacityAh > 0
                 ? string.Format(CultureInfo.InvariantCulture, "capacity set to {0:0.0} Ah (BATT_CAPACITY not used)", _options.CapacityAh)
                 : "capacity from BATT_CAPACITY");
         });
 
+        // The counts were already restarted by the tracking; here it is logged and saved.
         private void OnPackEvent(PackEvent pack)
         {
-            if (pack == PackEvent.NewPack || pack == PackEvent.CounterReset)
-            {
-                _extra.NewPack();  // a new pack (or a rebooted count): its own extra-load count; a resting-voltage update keeps it
-            }
-
             if (pack == PackEvent.NewPack)
             {
                 Log.Info(string.Format(CultureInfo.InvariantCulture,
                     "new battery pack detected (resting voltage {0:0.00} V): used count restarts at {1:0} mAh of the flight controller's count",
-                    _pack.ReferenceV, _pack.BaselineMah));
+                    _tracking.Pack.ReferenceV, _tracking.Pack.BaselineMah));
             }
             else if (pack == PackEvent.CounterReset)
             {
                 Log.Info("flight controller's used-mAh count went back (reboot): used count follows it from 0");
             }
 
-            _timeLeft.Reset(); // the used count restarted: show the new time left at once
-
             SavePackState();
         }
 
-        private void SavePackState()
+        private void SavePackState() => SettingsWrite("could not store battery pack state", () =>
         {
-            try
-            {
-                _options.PackBaselineMah = _pack.BaselineMah;
-                _options.PackReferenceV = _pack.ReferenceV;
-                _options.PackExtraMah = _extra.Mah;
-                _options.SavePackState(_store);
-                _persistSoon?.Invoke(); // the disk write happens off Mission Planner's UI thread
-            }
-#pragma warning disable CA1031 // settings must never break the display
-            catch (Exception ex)
-#pragma warning restore CA1031
-            {
-                Log.Warn("could not store battery pack state", ex);
-            }
+            WritePackState();
+            _persistSoon?.Invoke(); // the disk write happens off Mission Planner's UI thread
+        });
+
+        // Into the store in memory only; the callers decide when it reaches the disk.
+        private void WritePackState()
+        {
+            _options.PackBaselineMah = _tracking.Pack.BaselineMah;
+            _options.PackReferenceV = _tracking.Pack.ReferenceV;
+            _options.PackExtraMah = _tracking.Extra.Mah;
+            _options.SavePackState(_store);
         }
 
-        private void SaveOptions(bool closing)
+        private void SaveOptions(bool closing) => SettingsWrite("could not store window settings", () =>
+        {
+            if (WindowState == FormWindowState.Normal && Width > 0 && Height > 0)
+            {
+                _options.Bounds = ToPixel(Bounds);
+            }
+
+            _options.SaveWindowState(_store);
+            WritePackState();
+            (closing && ShuttingDown ? _persist : _persistSoon)?.Invoke(); // only shutdown writes on this thread
+        });
+
+        /// <summary>
+        /// A settings write: a broken settings file must never affect the window or block closing it.
+        /// Every failure is logged (unlike <see cref="Guarded"/>, which logs once per entry point and counts faults).
+        /// </summary>
+        private static void SettingsWrite(string failure, Action write)
         {
             try
             {
-                if (WindowState == FormWindowState.Normal && Width > 0 && Height > 0)
-                {
-                    _options.Bounds = ToPixel(Bounds);
-                }
-
-                _options.SaveWindowState(_store);
-                _options.PackBaselineMah = _pack.BaselineMah;
-                _options.PackReferenceV = _pack.ReferenceV;
-                _options.PackExtraMah = _extra.Mah;
-                _options.SavePackState(_store);
-                (closing && ShuttingDown ? _persist : _persistSoon)?.Invoke(); // only shutdown writes on this thread
+                write();
             }
-#pragma warning disable CA1031 // settings must never block closing the window
+#pragma warning disable CA1031 // see the summary
             catch (Exception ex)
 #pragma warning restore CA1031
             {
-                Log.Warn("could not store window settings", ex);
+                Log.Warn(failure, ex);
             }
         }
 
@@ -978,7 +840,7 @@ namespace QuickData.Plugin
         }
 
         /// <summary>One-line cause for the footer; full details go to the log.</summary>
-        internal static string ShortReason(Exception ex) =>
+        private static string ShortReason(Exception ex) =>
             ex is MissingMemberException ? ex.Message : ex.GetType().Name;
 
         private static PixelRect ToPixel(Rectangle r) => new PixelRect(r.X, r.Y, r.Width, r.Height);

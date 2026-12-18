@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace QuickData.Core
 {
-    /// <summary>Key/value persistence, implemented over Mission Planner's config.xml.</summary>
+    /// <summary>Key/value persistence: the plugin's own settings file (never Mission Planner's settings).</summary>
     public interface ISettingsStore
     {
         /// <summary>Returns the stored value or null.</summary>
@@ -61,7 +61,7 @@ namespace QuickData.Core
 
     /// <summary>
     /// User-tunable settings. Every value is validated on load; anything missing
-    /// or invalid falls back to the default, so a damaged config.xml can never
+    /// or invalid falls back to the default, so a damaged settings file can never
     /// stop the plugin.
     /// </summary>
     public sealed class QuickDataOptions
@@ -244,17 +244,13 @@ namespace QuickData.Core
 
             var o = new QuickDataOptions();
 
-            double crit = ReadDouble(store, KeyCritical, DefaultCriticalV, 0.1, 1000);
-            double warn = ReadDouble(store, KeyWarning, DefaultWarningV, 0.1, 1000);
-            if (crit < warn)
+            if (ReadOrdered(store, KeyCritical, DefaultCriticalV, KeyWarning, DefaultWarningV, 0.1, 1000, out double crit, out double warn))
             {
                 o.BatteryCriticalV = crit;
                 o.BatteryWarningV = warn;
             }
 
-            double cWarn = ReadDouble(store, KeyCurrentWarning, DefaultCurrentWarningA, 1, 5000);
-            double cCrit = ReadDouble(store, KeyCurrentCritical, DefaultCurrentCriticalA, 1, 5000);
-            if (cWarn < cCrit)
+            if (ReadOrdered(store, KeyCurrentWarning, DefaultCurrentWarningA, KeyCurrentCritical, DefaultCurrentCriticalA, 1, 5000, out double cWarn, out double cCrit))
             {
                 o.CurrentWarningA = cWarn;
                 o.CurrentCriticalA = cCrit;
@@ -273,41 +269,31 @@ namespace QuickData.Core
             o.TopMost = ReadBool(store, KeyTopMost, true);
             o.OpenAtStart = ReadBool(store, KeyOpenAtStart, false);
             o.Bounds = ParseBounds(store.Read(KeyBounds));
-            double rWarn = ReadDouble(store, KeyRemainWarning, DefaultRemainWarningPct, 0, 100);
-            double rCrit = ReadDouble(store, KeyRemainCritical, DefaultRemainCriticalPct, 0, 100);
-            if (rCrit < rWarn)
+            if (ReadOrdered(store, KeyRemainCritical, DefaultRemainCriticalPct, KeyRemainWarning, DefaultRemainWarningPct, 0, 100, out double rCrit, out double rWarn))
             {
                 o.RemainWarningPct = rWarn;
                 o.RemainCriticalPct = rCrit;
             }
 
-            double mWarn = ReadDouble(store, KeyMarginWarning, DefaultMarginWarningMin, -600, 600);
-            double mCrit = ReadDouble(store, KeyMarginCritical, DefaultMarginCriticalMin, -600, 600);
-            if (mCrit < mWarn)
+            if (ReadOrdered(store, KeyMarginCritical, DefaultMarginCriticalMin, KeyMarginWarning, DefaultMarginWarningMin, -600, 600, out double mCrit, out double mWarn))
             {
                 o.MarginWarningMin = mWarn;
                 o.MarginCriticalMin = mCrit;
             }
 
-            double gWarn = ReadDouble(store, KeyGpsAccWarning, DefaultGpsAccWarningM, 0.01, 1000);
-            double gCrit = ReadDouble(store, KeyGpsAccCritical, DefaultGpsAccCriticalM, 0.01, 1000);
-            if (gWarn < gCrit)
+            if (ReadOrdered(store, KeyGpsAccWarning, DefaultGpsAccWarningM, KeyGpsAccCritical, DefaultGpsAccCriticalM, 0.01, 1000, out double gWarn, out double gCrit))
             {
                 o.GpsAccWarningM = gWarn;
                 o.GpsAccCriticalM = gCrit;
             }
 
-            double vWarn = ReadDouble(store, KeyGpsSpeedAccWarning, DefaultGpsSpeedAccWarningMps, 0.01, 100);
-            double vCrit = ReadDouble(store, KeyGpsSpeedAccCritical, DefaultGpsSpeedAccCriticalMps, 0.01, 100);
-            if (vWarn < vCrit)
+            if (ReadOrdered(store, KeyGpsSpeedAccWarning, DefaultGpsSpeedAccWarningMps, KeyGpsSpeedAccCritical, DefaultGpsSpeedAccCriticalMps, 0.01, 100, out double vWarn, out double vCrit))
             {
                 o.GpsSpeedAccWarningMps = vWarn;
                 o.GpsSpeedAccCriticalMps = vCrit;
             }
 
-            double sWarn = ReadDouble(store, KeyGroundSpeedWarning, DefaultGroundSpeedWarningMps, 1, 200);
-            double sCrit = ReadDouble(store, KeyGroundSpeedCritical, DefaultGroundSpeedCriticalMps, 1, 200);
-            if (sWarn < sCrit)
+            if (ReadOrdered(store, KeyGroundSpeedWarning, DefaultGroundSpeedWarningMps, KeyGroundSpeedCritical, DefaultGroundSpeedCriticalMps, 1, 200, out double sWarn, out double sCrit))
             {
                 o.GroundSpeedWarningMps = sWarn;
                 o.GroundSpeedCriticalMps = sCrit;
@@ -419,6 +405,14 @@ namespace QuickData.Core
             }
 
             return new PixelRect(v[0], v[1], v[2], v[3]);
+        }
+
+        // A warning/critical pair is used only in the right order; otherwise both keep their defaults.
+        private static bool ReadOrdered(ISettingsStore store, string lowKey, double lowFallback, string highKey, double highFallback, double min, double max, out double low, out double high)
+        {
+            low = ReadDouble(store, lowKey, lowFallback, min, max);
+            high = ReadDouble(store, highKey, highFallback, min, max);
+            return low < high;
         }
 
         private static double ReadDouble(ISettingsStore store, string key, double fallback, double min, double max)

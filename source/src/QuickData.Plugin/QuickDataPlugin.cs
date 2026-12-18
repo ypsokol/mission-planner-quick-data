@@ -148,11 +148,6 @@ namespace QuickData.Plugin
         }
 
         /// <summary>
-        /// Version-tolerant, read-only reader over Mission Planner's MainV2.comPort (looked up
-        /// by name in Mission Planner's own assembly, so no Mission Planner build's exact member
-        /// types are compiled into this DLL).
-        /// </summary>
-        /// <summary>
         /// The window was open when Mission Planner last closed: open it again now. Mission Planner calls
         /// Loaded() on its UI thread while its main window loads (MainV2.OnLoad), so the window is shown
         /// right here, as the MissionMap plugin does on the same machines. No waiting, no timer, no lookup
@@ -172,6 +167,11 @@ namespace QuickData.Plugin
         private static Type? MainType() =>
             typeof(MissionPlanner.Plugin.Plugin).Assembly.GetType("MissionPlanner.MainV2", throwOnError: false);
 
+        /// <summary>
+        /// Version-tolerant, read-only reader over Mission Planner's MainV2.comPort (looked up
+        /// by name in Mission Planner's own assembly, so no Mission Planner build's exact member
+        /// types are compiled into this DLL).
+        /// </summary>
         private static ITelemetrySource CreateTelemetrySource()
         {
             Type? mainType = MainType();

@@ -35,11 +35,8 @@ namespace QuickData.Core
         private const int Capacity = 160;        // > WindowKm / StepKm; fixed: never grows
         private const double MaxStepSeconds = 1; // a longer gap counts only this long
 
-        private readonly double[] _km = new double[Capacity];
-        private readonly double[] _wh = new double[Capacity];
+        private readonly Ring<(double Km, double Wh)> _samples = new Ring<(double Km, double Wh)>(Capacity); // cumulative
         private readonly CountdownSmoother _shown = new CountdownSmoother(WorseSeconds, BetterSeconds, lowerIsWorse: true);
-        private int _start;
-        private int _count;
         private double _flightKm;
         private double _flightWh;
         private DateTime? _last;
@@ -73,27 +70,27 @@ namespace QuickData.Core
             }
 
             _last = nowUtc;
-            bool speedKnown = Finite(groundMps) && groundMps >= 0;
+            bool speedKnown = Numbers.IsFinite(groundMps) && groundMps >= 0;
             double flownKm = speedKnown ? groundMps * dt / 1000.0 : 0;
-            if (speedKnown && groundMps >= MinMovingMps && Finite(volts) && Finite(amps) && volts > 0)
+            if (speedKnown && groundMps >= MinMovingMps && Numbers.IsFinite(volts) && Numbers.IsFinite(amps) && volts > 0)
             {
                 _flightKm += flownKm;
                 _flightWh += Math.Max(0, volts * amps) * dt / 3600.0;
-                if (_count == 0 || _flightKm - _km[(_start + _count - 1) % Capacity] >= StepKm)
+                if (_samples.Count == 0 || _flightKm - _samples.Newest.Km >= StepKm)
                 {
-                    Push(_flightKm, _flightWh);
+                    _samples.Add((_flightKm, _flightWh));
                 }
             }
 
             WhPerKm = EnergyPerKm();
             double raw = double.NaN;
-            if (Finite(WhPerKm) && WhPerKm > 0 && Finite(ahToReserve) && Finite(volts) && volts > 0)
+            if (Numbers.IsFinite(WhPerKm) && WhPerKm > 0 && Numbers.IsFinite(ahToReserve) && Numbers.IsFinite(volts) && volts > 0)
             {
-                double meanVolts = Finite(criticalVolts) && criticalVolts > 0 && volts > criticalVolts ? (volts + criticalVolts) / 2 : volts;
+                double meanVolts = Numbers.IsFinite(criticalVolts) && criticalVolts > 0 && volts > criticalVolts ? (volts + criticalVolts) / 2 : volts;
                 raw = Math.Max(0, ahToReserve) * meanVolts / WhPerKm;
             }
 
-            if (Finite(raw))
+            if (Numbers.IsFinite(raw))
             {
                 _lastValid = nowUtc;
                 return _shown.Update(nowUtc, raw, flownKm);
@@ -111,55 +108,38 @@ namespace QuickData.Core
 
         private double EnergyPerKm()
         {
-            if (_count == 0)
+            if (_samples.Count == 0)
             {
                 return double.NaN;
             }
 
             // the oldest sample still within the window, or the flight's start
             double fromKm = 0, fromWh = 0;
-            for (int i = _count - 1; i >= 0; i--)
+            for (int i = _samples.Count - 1; i >= 0; i--)
             {
-                int k = (_start + i) % Capacity;
-                if (_flightKm - _km[k] >= WindowKm)
+                var s = _samples[i];
+                if (_flightKm - s.Km >= WindowKm)
                 {
-                    fromKm = _km[k];
-                    fromWh = _wh[k];
+                    fromKm = s.Km;
+                    fromWh = s.Wh;
                     break;
                 }
             }
 
             double span = _flightKm - fromKm;
             double live = span >= MinLiveKm ? (_flightWh - fromWh) / span : double.NaN;
-            return Finite(live) && live > 0 ? live : double.NaN;
+            return Numbers.IsFinite(live) && live > 0 ? live : double.NaN;
         }
 
         private void EndFlight()
         {
             _flightKm = 0;
             _flightWh = 0;
-            _start = 0;
-            _count = 0;
+            _samples.Clear();
             _last = null;
             _lastValid = null;
             WhPerKm = double.NaN;
             _shown.Reset();
         }
-
-        private void Push(double km, double wh)
-        {
-            if (_count == Capacity)
-            {
-                _start = (_start + 1) % Capacity;
-                _count--;
-            }
-
-            int k = (_start + _count) % Capacity;
-            _km[k] = km;
-            _wh[k] = wh;
-            _count++;
-        }
-
-        private static bool Finite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
     }
 }

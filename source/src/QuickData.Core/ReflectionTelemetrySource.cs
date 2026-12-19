@@ -34,6 +34,8 @@ namespace QuickData.Core
             // allowed because its getter writes to Mission Planner's backing field)
             "alt", "groundspeed", "climbrate", "DistToHome", "battery_voltage", "current", "mode", "lat", "lng",
             "battery_usedmah", "armed", "gpsstatus",
+            // CurrentState: battery temperature (float auto-property, °C; set from BATTERY_STATUS)
+            "battery_temp",
             // CurrentState: GPS quality. gpsh_acc / gpsvel_acc are auto-property getters;
             // sensors_* are fields holding Mission Planner's Mavlink_Sensors, whose Value getter
             // copies the bits out (no side effect) and whose "seen" is a plain field; messages is an
@@ -153,6 +155,7 @@ namespace QuickData.Core
                 usedMah: OptionalNumber(csType, cs, "battery_usedmah"),
                 armed: armed,
                 gpsFix: OptionalNumber(csType, cs, "gpsstatus"),
+                batteryTempC: OptionalNumber(csType, cs, "battery_temp"),
                 vehicleParams: Params(mav),
                 gps: gps,
                 escCurrentA: EscTotal(csType, cs));

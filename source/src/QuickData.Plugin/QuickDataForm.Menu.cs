@@ -96,6 +96,20 @@ namespace QuickData.Plugin
             Log.Info(string.Format(CultureInfo.InvariantCulture, "extra load set to {0:0.#} W", _options.ExtraLoadW));
         });
 
+        /// <summary>Menu choice: the colour theme (saved in the plugin's own settings; the window repaints at once).</summary>
+        internal void ChooseTheme(string name) => Guarded("theme", () =>
+        {
+            Palette palette = Palettes.Find(name);
+            Theme.Current = palette;
+            _options.ThemeName = palette.Name;
+            QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyTheme, palette.Name);
+            _persistSoon?.Invoke();
+            BackColor = Theme.Background;
+            _renderer.ThemeChanged();
+            Invalidate();
+            Log.Info("theme set to " + palette.Name);
+        });
+
         /// <summary>Menu choice: the capacity, Ah (0 = BATT_CAPACITY). Only the plugin's maths; the copter's parameter is untouched.</summary>
         internal void ChooseCapacity(double ah) => Guarded("capacity", () =>
         {

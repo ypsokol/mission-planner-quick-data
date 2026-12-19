@@ -30,11 +30,15 @@ namespace QuickData.Plugin
         /// <summary>Menu text of the capacity choice.</summary>
         internal const string CapacityText = "Capacity";
 
+        /// <summary>Menu text of the colour theme choice.</summary>
+        internal const string ThemeText = "Theme";
+
         /// <summary>Extra loads offered, watts (0 = off).</summary>
         internal static readonly double[] ExtraLoads = { 0, 20, 30, 50, 60, 100 };
 
         // Fixed item pools: texts and ticks change on each opening, the items themselves never do
         // (WinForms keeps part of a disposed item's state, so items are not rebuilt).
+        private const int ThemeSlots = 8; // at least Palettes.All.Length (a test checks)
         private const int CapacitySlots = 8; // "From BATT_CAPACITY" + up to 6 presets + a value typed in the file
 
         private static WindowMenu? _shared;
@@ -45,6 +49,8 @@ namespace QuickData.Plugin
         private readonly ToolStripMenuItem _confirm = new ToolStripMenuItem(ConfirmText);
         private readonly ToolStripMenuItem _extraLoad = new ToolStripMenuItem(ExtraLoadText);
         private readonly ToolStripMenuItem _capacity = new ToolStripMenuItem(CapacityText);
+        private readonly ToolStripMenuItem _theme = new ToolStripMenuItem(ThemeText);
+        private readonly ToolStripMenuItem[] _themeItems = new ToolStripMenuItem[ThemeSlots];
         private readonly ToolStripMenuItem[] _extraItems = new ToolStripMenuItem[ExtraLoads.Length + 1]; // + a value typed in the file
         private readonly double[] _extraValues = new double[ExtraLoads.Length + 1];
         private readonly ToolStripMenuItem[] _capacityItems = new ToolStripMenuItem[CapacitySlots];
@@ -70,13 +76,25 @@ namespace QuickData.Plugin
                 _capacity.DropDownItems.Add(_capacityItems[i]);
             }
 
+            for (int i = 0; i < _themeItems.Length; i++)
+            {
+                _themeItems[i] = new ToolStripMenuItem { Tag = i };
+                _themeItems[i].Click += OnTheme;
+                _theme.DropDownItems.Add(_themeItems[i]);
+            }
+
             _strip.Items.Add(_topMost);
             _strip.Items.Add(new ToolStripSeparator());
             _strip.Items.Add(_newPack);
             _strip.Items.Add(new ToolStripSeparator());
             _strip.Items.Add(_extraLoad);
             _strip.Items.Add(_capacity);
+            _strip.Items.Add(new ToolStripSeparator());
+            _strip.Items.Add(_theme);
         }
+
+        /// <summary>Number of theme slots in the menu (for tests).</summary>
+        internal static int ThemeSlotCount => ThemeSlots;
 
         /// <summary>The session's menu, built on first use.</summary>
         internal static WindowMenu Shared => _shared ??= new WindowMenu();
@@ -105,6 +123,7 @@ namespace QuickData.Plugin
         internal void Prepare(QuickDataForm form, bool topMost, bool newPackAvailable, double extraLoadW, double capacityAh, double paramCapacityAh, System.Collections.Generic.IReadOnlyList<double> presetsAh)
         {
             PrepareChoices(extraLoadW, capacityAh, paramCapacityAh, presetsAh ?? Array.Empty<double>());
+            PrepareThemes();
             if (form is null)
             {
                 throw new ArgumentNullException(nameof(form));
@@ -158,6 +177,23 @@ namespace QuickData.Plugin
                 chosenShown |= _capacityItems[i].Checked;
             }
         }
+
+        private void PrepareThemes()
+        {
+            for (int i = 0; i < _themeItems.Length; i++)
+            {
+                bool used = i < Palettes.All.Length;
+                _themeItems[i].Visible = used;
+                _themeItems[i].Text = used ? Palettes.All[i].Name : string.Empty;
+                _themeItems[i].Checked = used && ReferenceEquals(Palettes.All[i], Theme.Current);
+            }
+        }
+
+        /// <summary>The visible theme item texts, the ticked one marked with "✓" (for tests).</summary>
+        internal string ThemeItems => Describe(_themeItems);
+
+        /// <summary>Picks a theme item by its position among the visible ones (for tests).</summary>
+        internal void ClickTheme(int visibleIndex) => ClickVisible(_themeItems, visibleIndex);
 
         /// <summary>The visible extra-load item texts, ticked ones marked with "✓" (for tests).</summary>
         internal string ExtraLoadItems => Describe(_extraItems);
@@ -243,6 +279,13 @@ namespace QuickData.Plugin
                 item.Dispose();
             }
 
+            foreach (ToolStripMenuItem item in _themeItems)
+            {
+                item.Click -= OnTheme;
+                item.Dispose();
+            }
+
+            _theme.Dispose();
             _extraLoad.Dispose();
             _capacity.Dispose();
             _confirm.Dispose();
@@ -260,6 +303,14 @@ namespace QuickData.Plugin
             if (sender is ToolStripMenuItem { Tag: int i })
             {
                 Target?.ChooseExtraLoad(_extraValues[i]);
+            }
+        }
+
+        private void OnTheme(object? sender, EventArgs e)
+        {
+            if (sender is ToolStripMenuItem { Tag: int i } && i < Palettes.All.Length)
+            {
+                Target?.ChooseTheme(Palettes.All[i].Name);
             }
         }
 

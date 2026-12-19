@@ -35,9 +35,9 @@ namespace QuickData.Plugin
         /// <summary>What the cached layer depends on.</summary>
         private readonly struct StaticKey : IEquatable<StaticKey>
         {
-            public StaticKey(int w, int h, float dpi, LinkState link, Tone? modeTone, string title, bool pinned, HitZone hover)
+            public StaticKey(int w, int h, float dpi, LinkState link, Tone? modeTone, string title, bool pinned, HitZone hover, Palette colours)
             {
-                W = w; H = h; Dpi = dpi; Link = link; ModeTone = modeTone; Title = title; Pinned = pinned; Hover = hover;
+                W = w; H = h; Dpi = dpi; Link = link; ModeTone = modeTone; Title = title; Pinned = pinned; Hover = hover; Colours = colours;
             }
 
             public int W { get; }
@@ -48,10 +48,11 @@ namespace QuickData.Plugin
             public string Title { get; }
             public bool Pinned { get; }
             public HitZone Hover { get; }
+            public Palette Colours { get; }
 
             public bool Equals(StaticKey o) =>
                 W == o.W && H == o.H && Dpi == o.Dpi && Link == o.Link && ModeTone == o.ModeTone &&
-                string.Equals(Title, o.Title, StringComparison.Ordinal) && Pinned == o.Pinned && Hover == o.Hover;
+                string.Equals(Title, o.Title, StringComparison.Ordinal) && Pinned == o.Pinned && Hover == o.Hover && ReferenceEquals(Colours, o.Colours);
 
             public bool Equals(StaticKey? o) => o.HasValue && Equals(o.Value);
 
@@ -215,6 +216,10 @@ namespace QuickData.Plugin
 
                 Color softWhite = state.Link != LinkState.Ok ? Theme.InactiveLabel : flight ? Theme.TealUnit : Theme.SlateUnit;
                 DrawSplit(g, f, textArea, layout.ValueFontPx, layout.UnitFontPx, layout.Dpi, softWhite, false);
+                if (f.Id == FieldId.BatteryVoltage)
+                {
+                    DrawTemp(g, layout, row, state.Temp);
+                }
             }
 
             Rectangle batteryTrack = TrackRect(layout.BatteryBar);
@@ -251,7 +256,7 @@ namespace QuickData.Plugin
 
             // Everything that changes the static layer's look. Value texts are deliberately excluded
             // (footer text too: drawn per frame). Compared field by field: no allocation per frame.
-            var key = new StaticKey(w, h, l.Dpi, state.Link, mode?.Tone, title, pinned, hover);
+            var key = new StaticKey(w, h, l.Dpi, state.Link, mode?.Tone, title, pinned, hover, Theme.Current);
             if (_static != null && key.Equals(_staticKey))
             {
                 return _static;
@@ -336,6 +341,21 @@ namespace QuickData.Plugin
         private static Box Inset(Box b, float by) =>
             new Box(b.X + by, b.Y + by, Math.Max(1, b.Width - (2 * by)), Math.Max(1, b.Height - (2 * by)));
 
+        /// <summary>The theme changed: the cached layer and the brushes (keyed by colour) are rebuilt on the next frame.</summary>
+        internal void ThemeChanged()
+        {
+            foreach (SolidBrush b in _brushes.Values)
+            {
+                b.Dispose();
+            }
+
+            _brushes.Clear();
+            _tempPen?.Dispose();
+            _tempPen = null;
+            _staticKey = null;
+        }
+
+        /// <summary>Releases the cached image, brushes and fonts.</summary>
         public void Dispose()
         {
             foreach (SolidBrush b in _brushes.Values)
@@ -344,6 +364,8 @@ namespace QuickData.Plugin
             }
 
             _brushes.Clear();
+            _tempPen?.Dispose();
+            _tempPen = null;
             ClearFonts();
             _static?.Dispose();
             _static = null;

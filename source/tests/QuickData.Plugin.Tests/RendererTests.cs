@@ -501,8 +501,8 @@ namespace QuickData.Plugin.Tests
             return link == LinkState.Ok ? live : new ViewState(live.Fields.Select(f => f.Id == FieldId.GpsFix ? new DisplayField(f.Id, f.Header, f.Value, f.Unit, Tone.Inactive) : f).ToList(), link, "SYSID 1", "No data 5 s", live.Bars);
         }
 
-        [TestCase(3.0, 0x2E, 0x8A, 0x3E)]
-        [TestCase(6.0, 0x2E, 0x8A, 0x3E)]
+        [TestCase(3.0, 0x23, 0x75, 0x3A)]
+        [TestCase(6.0, 0x23, 0x75, 0x3A)]
         [TestCase(2.0, 0xF5, 0xC5, 0x42)]
         [TestCase(1.0, 0xD6, 0x30, 0x38)]
         [TestCase(0.0, 0xD6, 0x30, 0x38)]
@@ -839,6 +839,31 @@ namespace QuickData.Plugin.Tests
             {
                 using Bitmap bmp = Render(state, w: (int)(WindowLayout.BaseWidth * 2), h: (int)(WindowLayout.BaseHeight * 2), dpi: 2f);
                 bmp.Save(Path.Combine(dir, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+
+            // every theme, and the temperature states in the default theme
+            TelemetrySnapshot Temp(double t, bool held = false) => new TelemetrySnapshot(true, TimeSpan.FromMilliseconds(200), 122.84, 17.12, 5364.13, 49.3, 181.04, "RTL", "SYSID 1", 0, -2.35, 51300, 64000, true, 3, Rtl, 210.3, 14.0,
+                gps: new GpsQuality(50.45, 30.52, 1.2, 0.2, true, GpsMessage.None), rangeKm: 128.4, batteryTempC: t, tempColdHeld: held);
+            Palette before = Theme.Current;
+            try
+            {
+                foreach (Palette p in Palettes.All)
+                {
+                    Theme.Current = p;
+                    using Bitmap tb = Render(Presenter.Build(Temp(24)), w: (int)(WindowLayout.BaseWidth * 2), h: (int)(WindowLayout.BaseHeight * 2), dpi: 2f);
+                    tb.Save(Path.Combine(dir, "t-" + p.Name.Replace(' ', '-') + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+                }
+
+                Theme.Current = Palettes.Default;
+                foreach (var (name, snap) in new[] { ("temp-cold", Temp(-7)), ("temp-held-zero", Temp(0, held: true)), ("temp-warm", Temp(52)), ("temp-hot", Temp(63)) })
+                {
+                    using Bitmap tb = Render(Presenter.Build(snap), w: (int)(WindowLayout.BaseWidth * 2), h: (int)(WindowLayout.BaseHeight * 2), dpi: 2f);
+                    tb.Save(Path.Combine(dir, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+                }
+            }
+            finally
+            {
+                Theme.Current = before;
             }
 
             // same 2x scale, window enlarged by the user: text stays the same size

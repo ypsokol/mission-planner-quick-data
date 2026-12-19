@@ -61,6 +61,7 @@ namespace QuickData.Plugin
             WindowState = FormWindowState.Normal;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
+            Theme.Current = Palettes.Find(_options.ThemeName);
             BackColor = Theme.Background;
             TopMost = _options.TopMost;
             AutoScaleMode = AutoScaleMode.None; // layout scales itself from DeviceDpi
@@ -166,6 +167,11 @@ namespace QuickData.Plugin
                     if (_tracking.PackEvent != PackEvent.None)
                     {
                         OnPackEvent(_tracking.PackEvent);
+                    }
+
+                    if (_tracking.TempNote != null)
+                    {
+                        Log.Info(_tracking.TempNote);
                     }
 
                     if (_tracking.LimitReached)

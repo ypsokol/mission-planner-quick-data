@@ -114,6 +114,9 @@ namespace QuickData.Core
         /// <summary>Default capacity presets, Ah.</summary>
         public const string DefaultCapacityPresets = "100,110,120,128,130,135";
 
+        /// <summary>Config key: name of the colour theme chosen in the ⋯ menu (missing or unknown: the default theme).</summary>
+        public const string KeyTheme = Prefix + "Theme";
+
         /// <summary>Config key: a load the battery sensor does not measure, watts; added to Used while data is live (0 = off).</summary>
         public const string KeyExtraLoad = Prefix + "ExtraLoadW";
         /// <summary>Default unmeasured load, watts.</summary>
@@ -225,6 +228,9 @@ namespace QuickData.Core
         public System.Collections.Generic.IReadOnlyList<double> CapacityPresetsAh { get; set; } = new[] { 100.0, 110.0, 120.0, 128.0, 130.0, 135.0 };
         /// <summary>Unmeasured load added to Used while data is live, watts (0–2000; 0 = off).</summary>
         public double ExtraLoadW { get; set; } = DefaultExtraLoadW;
+
+        /// <summary>Name of the colour theme saved in the settings file; null when none (the plugin picks its default).</summary>
+        public string? ThemeName { get; set; }
         /// <summary>Saved lowest resting voltage of the current pack; NaN when unknown.</summary>
         public double PackReferenceV { get; set; } = double.NaN;
 
@@ -303,6 +309,8 @@ namespace QuickData.Core
             o.PackExtraMah = ReadDouble(store, KeyPackExtra, 0, 0, 1e7);
             o.ExtraLoadW = ReadDouble(store, KeyExtraLoad, DefaultExtraLoadW, 0, 2000);
             o.CapacityAh = ReadDouble(store, KeyCapacity, 0, 0, 2000);
+            string? theme = store.Read(KeyTheme)?.Trim();
+            o.ThemeName = string.IsNullOrEmpty(theme) ? null : theme;
             o.CapacityPresetsAh = ParsePresets(store.Read(KeyCapacityPresets) ?? DefaultCapacityPresets);
 
             o.BoundsFromOlderLayout = o.Bounds != null && !(int.TryParse(version?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int v) && (v == 3 || v >= 5));
@@ -333,6 +341,17 @@ namespace QuickData.Core
             }
 
             store.Write(KeyOpenAtStart, open ? "true" : "false");
+        }
+
+        /// <summary>Writes one menu choice given as text (the theme) and nothing else.</summary>
+        public static void SaveChoice(ISettingsStore store, string key, string value)
+        {
+            if (store is null)
+            {
+                throw new ArgumentNullException(nameof(store));
+            }
+
+            store.Write(key, value ?? string.Empty);
         }
 
         /// <summary>Writes one menu choice (extra load, capacity) and nothing else.</summary>

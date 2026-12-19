@@ -57,7 +57,7 @@ MissionPlanner.MainV2 Mode mode multiplieralt multiplierdist multiplierspeed opt
 QuickData QuickData_BattCriticalV QuickData_BattWarnV QuickData_Bounds
 QuickData_CurrentAvgSeconds QuickData_CurrentCriticalA QuickData_CurrentWarnA
 QuickData_RefreshHz QuickData_SettingsVersion QuickData_StaleSeconds QuickData_TopMost R RTL s
-settings.ini source Speed state store sysid sysidcurrent true V Warn window workAreas GLITCH glitch prearm QuickData_GpsAccWarnM QuickData_GpsAccCriticalM QuickData_GpsSpeedAccWarnMps QuickData_GpsSpeedAccCriticalMps QuickData_GroundSpeedWarningMps QuickData_GroundSpeedCriticalMps gpsh_acc gpsvel_acc sensors_health sensors_enabled sensors_present seen messages menu snapshot sameColour"
+settings.ini source Speed state store sysid sysidcurrent true V Warn window workAreas GLITCH glitch prearm QuickData_GpsAccWarnM QuickData_GpsAccCriticalM QuickData_GpsSpeedAccWarnMps QuickData_GpsSpeedAccCriticalMps QuickData_GroundSpeedWarningMps QuickData_GroundSpeedCriticalMps gpsh_acc gpsvel_acc sensors_health sensors_enabled sensors_present seen messages menu snapshot sameColour battery_temp QuickData_Theme Theme theme Improved Graphite Ocean"
 
 fail=0
 refs=$(monodis --memberref "$DLL" 2>/dev/null | sed -n 's/.*Resolved: \[\(MissionPlanner[^]]*\|Interfaces\|MAVLink\)\]\(.*\)$/\2/p' | sort -u)

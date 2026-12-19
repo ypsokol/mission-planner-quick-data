@@ -221,6 +221,45 @@ namespace QuickData.Core
             return new DisplayField(FieldId.RemainingPercent, HRemaining, text, "%", text == NoValue || !live ? Tone.Inactive : RemainingTone(pct));
         }
 
+        /// <summary>Battery temperature below this (°C, as shown) is "cold".</summary>
+        public const double TempColdBelowC = 10;
+
+        /// <summary>Battery temperature above this (°C, as shown) is yellow.</summary>
+        public const double TempWarmAboveC = 45;
+
+        /// <summary>Battery temperature above this (°C, as shown) is red.</summary>
+        public const double TempHotAboveC = 60;
+
+        /// <summary>
+        /// The battery temperature for the BATT row: "24°", "−7°", or "≤0°" when a 0 was held (see
+        /// <see cref="BatteryTempTracker"/>). Empty when there is no temperature.
+        /// </summary>
+        /// <param name="s">Snapshot after the window's tracking.</param>
+        /// <param name="live">False greys it out.</param>
+        public static TempState Temperature(TelemetrySnapshot s, bool live)
+        {
+            if (s is null)
+            {
+                throw new ArgumentNullException(nameof(s));
+            }
+
+            double t = s.BatteryTempC;
+            if (!Numbers.IsFinite(t))
+            {
+                return TempState.None;
+            }
+
+            if (s.TempColdHeld)
+            {
+                return new TempState("\u2264" + "0\u00B0", live ? Tone.Cold : Tone.Inactive);
+            }
+
+            double r = Math.Round(t, MidpointRounding.AwayFromZero);
+            string text = (r < 0 ? "\u2212" : string.Empty) + Math.Abs(r).ToString("0", CultureInfo.InvariantCulture) + "\u00B0";
+            Tone tone = r < TempColdBelowC ? Tone.Cold : r < TempWarmAboveC ? Tone.Normal : r <= TempHotAboveC ? Tone.Warning : Tone.Critical;
+            return new TempState(text, live ? tone : Tone.Inactive);
+        }
+
         private static bool IsUsableVoltage(double v) => Numbers.IsFinite(v) && v > 0.05;
 
         private DisplayField Voltage(double volts, bool live)

@@ -20,7 +20,7 @@ namespace QuickData.Plugin.Tests
 
         private static bool Near(Color a, Color b, int tol = 8) => Math.Abs(a.R - b.R) <= tol && Math.Abs(a.G - b.G) <= tol && Math.Abs(a.B - b.B) <= tol;
 
-        [TestCase(1.2, 0.2, true, 0x2A, 0x2D, 0x36)]   // calm slate
+        [TestCase(1.2, 0.2, true, 0x1D, 0x2C, 0x3D)]   // calm: the default theme's navy
         [TestCase(4.1, 0.8, true, 0xF5, 0xC5, 0x42)]   // yellow
         [TestCase(7.9, 1.3, true, 0xD6, 0x30, 0x38)]   // red
         [TestCase(1.2, 0.2, false, 0xD6, 0x30, 0x38)]  // GPS BAD

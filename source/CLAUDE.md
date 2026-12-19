@@ -176,6 +176,27 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
   ≤ 2 s on a never-disposed ManualResetEventSlim (on the UI thread: closes directly). Lesson: never rely
   on a posted message running during Mission Planner's exit; the e2e replays that exit exactly.
 
+## Themes and battery temperature (2.6.0)
+
+- Colours live in `Palette` classes (`src/QuickData.Plugin/Themes/`, listed in `Themes/Palettes.cs`; the first
+  is the default). `Theme.cs` keeps the old static names and reads `Theme.Current` (UI thread only), so
+  drawing code is unchanged. A new theme = a class that sets what differs from the base defaults + one line
+  in `Palettes.All`; `ThemeTests` checks every theme (all colours set, label contrast ≥ 4.5:1, white text on
+  mode cards ≥ 3:1, mode colours not near a status colour) and the menu has 8 slots (`ThemeSlots`).
+- ⋯ → Theme ▸ writes only `QuickData_Theme`; `StaticKey` holds the palette so the cached layer rebuilds,
+  `QuickDataRenderer.ThemeChanged()` drops brushes and the pen.
+- The 2.5.22 colours are gone (owner chose to replace them): Improved has the power card in the navy of
+  the battery cards, teal #167C8A → #10686F, labels 88 % white, GPS 3D #23753A. Ocean's RTL is violet
+  (AltHold magenta) so it differs from its blue flight card.
+- Battery temperature: `cs.battery_temp` through `BatteryTempTracker`. An exact 0 is "no sensor" until a
+  non-zero value has been seen in this window, then a 0 held 3 s is shown `≤0°` (snowflake, Tone.Cold).
+  The owner's pack reads 0 below 0 °C; the cause (sensor or Mission Planner) is not verified, the raw value is
+  logged when it becomes 0 or changes sign. Drawn per frame left of the Batt value (`QuickDataRenderer.Temp.cs`);
+  `ViewState.Temp` (not a `FieldId`: layout rows and field counts are unchanged).
+- Not run on this PC (no Mono): `tools/audit-mp-api.sh` (new strings were added to `IDENT_ALLOW` from a
+  string comparison with the 2.5.x DLL: `battery_temp QuickData_Theme Theme theme Improved Graphite Ocean`),
+  e2e, side-by-side, perf benchmark. Run `./build-offline.sh` before releasing.
+
 ## Current colours (2.5.22)
 
 - Owner's choice: yellow from 250 A, red from 280 A (defaults; `QuickData_CurrentWarnA/CriticalA` in the

@@ -1,7 +1,7 @@
 # QuickData — floating telemetry window for Mission Planner
 
 A small, dark, always-on-top window with the numbers a pilot needs, read-only: the plugin shows
-data and changes nothing in Mission Planner or on the vehicle. Version 2.5.23.
+data and changes nothing in Mission Planner or on the vehicle. Version 2.6.0.
 
 ![states](docs/states.png)
 
@@ -16,6 +16,7 @@ From top to bottom (134 px wide at 100 % Windows scaling; values 18 px, labels 9
 | Vertical speed | `cs.climbrate` | `↑ 3.10 m/s` climbing, `↓ 2.35 m/s` descending |
 | Distance | `cs.DistToHome` | `5364.13 m`; grey without a 3D fix or with an impossible position |
 | Batt | `cs.battery_voltage` | `49.30 V`: yellow below 49.0, red below 47.9 |
+| Battery temperature | `cs.battery_temp` | `24°` with a battery-and-thermometer icon at the left of the Batt row: light blue below 10 °C (a snowflake icon replaces the battery), yellow above 45, red above 60; `≤0°` when a 0 is held (see below); nothing without a sensor |
 | Current | higher of `cs.current` and the ESC total (`esc1_curr`…`esc16_curr`) | `181.04 A`: yellow from 250, red from 280 (3 s average); yellow **OVER 327 A** tag while the battery sensor is at its limit |
 | Battery | 100 − Used ÷ capacity (`BATT_CAPACITY` or the ⋯ menu choice) | `66.60 %` and a bar: yellow below 30 %, red below 20 % |
 | Used | capacity / used, Ah | `128.0 / 21.375` (capacity 1 decimal, used 3) |
@@ -34,6 +35,13 @@ supply shows `--` without affecting the others.
 
 ### Battery
 
+* **Temperature.** Some battery monitors report exactly 0 when the pack is colder than they can
+  measure, and Mission Planner also shows 0 when there is no sensor at all. So a 0 is ignored until
+  a non-zero reading has been seen since the window opened; after that, a 0 that stays for 3 s shows
+  as `≤0°` with the snowflake. A pack that is below 0 from the start and never reads anything else
+  shows no temperature until it warms up. Each time the reading becomes exactly 0 or changes sign,
+  one line with the raw value goes to the log, to find out where the 0 comes from. Not verified on a
+  real vehicle.
 * **Current over 327 A.** MAVLink carries the battery current as a 16-bit count of 10 mA, so it
   stops at 327.67 A (Mission Planner's own display too). Each ESC reports up to 655 A, so the
   window shows the higher of the battery current and the ESCs' total. A non-zero ESC total that
@@ -117,12 +125,12 @@ queries the link.
 1. Close Mission Planner.
 2. **Unblock the download first.** Windows marks files from a downloaded zip as blocked, and
    Mission Planner then skips the DLL *silently*. In File Explorer right-click
-   `QuickData-2.5.23.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
+   `QuickData-2.6.0.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
 3. Copy `plugin\QuickDataPlugin.dll` **directly** into
    `C:\Program Files (x86)\Mission Planner\plugins\` (not a subfolder, not the main folder).
 4. If you extracted before unblocking, unblock the copied DLL instead (PowerShell as administrator):
    `Unblock-File "C:\Program Files (x86)\Mission Planner\plugins\QuickDataPlugin.dll"`.
-5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.5.23*.
+5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.6.0*.
 
 **Updating:** replace the DLL the same way. The window opens where you left it.
 
@@ -144,7 +152,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
 |---|---|
 | Nothing | DLL still blocked, or not directly in `plugins` |
 | `Plugin Load ...QuickDataPlugin.dll` but no `QuickData: loaded` | Failed to start: the lines below give the reason |
-| `QuickData: loaded v2.5.23 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
+| `QuickData: loaded v2.6.0 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
 
 ## Use
 
@@ -158,8 +166,13 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
   start; Mission Planner closing (or Windows shutting down) does not count as closing it.
 * The window cannot be maximized: a double-click on the top bar does nothing, dragging to the top
   screen edge does not snap it full screen.
-* Top bar: link dot, **⋯** (menu: Always on top, Extra load, Capacity, New pack…), **pin** (always on top), **✕** (close).
+* Top bar: link dot, **⋯** (menu: Always on top, New pack…, Extra load, Capacity, Theme), **pin** (always on top), **✕** (close).
   The menu also opens with a right-click where Windows allows it.
+* **⋯ → Theme ▸** Improved (default), Graphite, Night ops, High contrast, Ocean, Warm sand. The window
+  repaints at once and the choice is remembered (`QuickData_Theme`). Green / yellow / red keep their
+  meaning in every theme and mode colours never repeat them. A theme is one small class in
+  `src/QuickData.Plugin/Themes/` plus one line in `Palettes.cs`; a test checks every theme for
+  readable labels and distinct mode colours.
 * **⋯ → Extra load ▸** Off, 20, 30, 50, 60, 100 W; **⋯ → Capacity ▸** From BATT_CAPACITY (shows the
   value) or a preset. The tick shows the current choice; a value typed in the settings file shows
   as an extra ticked line. A choice is saved at once and changes only the plugin's maths.
@@ -192,6 +205,7 @@ enter are kept.
 | `QuickData_ExtraLoadW` | 50 | load the battery sensor does not see, watts (0 = off, up to 2000); also ⋯ → Extra load |
 | `QuickData_CapacityAh` | 0 | 0 = `BATT_CAPACITY`, else Ah used by the plugin's maths (up to 2000); also ⋯ → Capacity |
 | `QuickData_CapacityPresetsAh` | 100,110,120,128,130,135 | the Capacity menu's presets, Ah, comma-separated, up to 6 |
+| `QuickData_Theme` | Improved | theme name from the ⋯ → Theme menu (an unknown name uses the default) |
 | `QuickData_StaleSeconds` | 3 | 0.5–60 |
 | `QuickData_RefreshHz` | 10 | 1–20 |
 | `QuickData_TopMost` | true | true / false |
@@ -244,6 +258,7 @@ src/QuickData.Core       pure logic, no Mission Planner or WinForms, unit-tested
   TelemetryPresenter       snapshot → texts and colours, link state, thresholds
   BatteryPackTracker       pack share of the used count, swap and reboot detection
   BatteryLimits            327 A sensor-limit watch, extra-load counter
+  BatteryTemp              battery temperature: a held 0 means "0 or colder"
   EscCurrent               live ESC total (frozen totals ignored)
   Countdown                Time left / Manual ETA / Range smoothing (clock or odometer)
   Range                    energy per km (this flight), km to the reserve
@@ -255,7 +270,8 @@ src/QuickData.Core       pure logic, no Mission Planner or WinForms, unit-tested
 src/QuickData.Plugin     (Core compiled in → one DLL)
   QuickDataPlugin          menu item, lifecycle; Exit() marshalled to the UI thread
   QuickDataForm            borderless window, timer, guarded tick / paint / mouse
-  QuickDataRenderer        drawing, cached static layer, font cache
+  QuickDataRenderer        drawing, cached static layer, font cache (.Temp: BATT-row temperature)
+  Palette, Themes/         colour themes: one class each, listed in Palettes.cs; Theme reads the current one
   WindowMenu               ⋯ / right-click menu
   FileSettingsStore        the plugin's own settings.ini (atomic background writes)
   Log                      late-bound log4net → MissionPlanner.log, background writer
@@ -320,6 +336,7 @@ touched. See [TESTING.md](TESTING.md).
 
 | Version | Change |
 |---|---|
+| 2.6.0 | Colour themes: ⋯ → Theme (Improved, Graphite, Night ops, High contrast, Ocean, Warm sand), one class per theme. The default Improved theme has one navy card family, deeper teal, brighter labels and a deeper GPS green. Battery temperature in the Batt row (icon and value, snowflake when cold, `≤0°` for a held 0) |
 | 2.5.23 | Fix: a settings file that cannot be read when the window opens (locked by another program) is no longer overwritten with defaults; it is kept as it is. Internally the code is split by job, with style checks in the build; nothing changes on screen |
 | 2.5.22 | Current colours: yellow from 250 A, red from 280 A (were 280 / 327); the OVER 327 A tag is unchanged |
 | 2.5.21 | Fix: a double-click on the top bar (or dragging to the top screen edge) maximized the window; it is now not maximizable and a top-bar double-click is ignored |

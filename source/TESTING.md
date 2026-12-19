@@ -2,7 +2,7 @@
 
 ## Automated
 
-`./build-offline.sh` (or `dotnet test` on Windows) runs 829 tests (616 core, 213 plugin), the
+`./build-offline.sh` (or `dotnet test` on Windows) runs 868 tests (645 core, 223 plugin), the
 read-only audit, the end-to-end check and the side-by-side check. `--quick` skips the few long
 soak tests (`[Category("Long")]`).
 

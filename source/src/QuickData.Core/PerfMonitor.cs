@@ -161,6 +161,11 @@ namespace QuickData.Core
                 dirty.Add(layout.Row(b.Id));
             }
 
+            if (previous.Temp.Text != next.Temp.Text || previous.Temp.Tone != next.Temp.Tone)
+            {
+                dirty.Add(layout.Row(FieldId.BatteryVoltage)); // the temperature is drawn in the BATT row
+            }
+
             // Bars: repainted only when a pixel of them would change.
             if (BarMath.BatteryDiffers(previous.Bars, next.Bars, WindowLayout.TrackPixels(layout.BatteryBar)))
             {

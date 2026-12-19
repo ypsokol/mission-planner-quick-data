@@ -49,6 +49,8 @@ namespace QuickData.Plugin
         private readonly ToolStripMenuItem _confirm = new ToolStripMenuItem(ConfirmText);
         private readonly ToolStripMenuItem _extraLoad = new ToolStripMenuItem(ExtraLoadText);
         private readonly ToolStripMenuItem _capacity = new ToolStripMenuItem(CapacityText);
+        private readonly ToolStripMenuItem _battTemp = new ToolStripMenuItem("Battery temperature");
+        private readonly ToolStripMenuItem _rounded = new ToolStripMenuItem("Rounded corners");
         private readonly ToolStripMenuItem _theme = new ToolStripMenuItem(ThemeText);
         private readonly ToolStripMenuItem[] _themeItems = new ToolStripMenuItem[ThemeSlots];
         private readonly ToolStripMenuItem[] _extraItems = new ToolStripMenuItem[ExtraLoads.Length + 1]; // + a value typed in the file
@@ -60,6 +62,8 @@ namespace QuickData.Plugin
         private WindowMenu()
         {
             _topMost.Click += OnTopMost;
+            _battTemp.Click += OnBattTemp;
+            _rounded.Click += OnRounded;
             _confirm.Click += OnConfirm;
             _newPack.DropDownItems.Add(_confirm);
             for (int i = 0; i < _extraItems.Length; i++)
@@ -90,7 +94,9 @@ namespace QuickData.Plugin
             _strip.Items.Add(_extraLoad);
             _strip.Items.Add(_capacity);
             _strip.Items.Add(new ToolStripSeparator());
+            _strip.Items.Add(_battTemp);
             _strip.Items.Add(_theme);
+            _strip.Items.Add(_rounded);
         }
 
         /// <summary>Number of theme slots in the menu (for tests).</summary>
@@ -135,6 +141,8 @@ namespace QuickData.Plugin
             }
 
             _topMost.Checked = topMost;
+            _battTemp.Checked = form.Options.ShowBatteryTemp;
+            _rounded.Checked = form.Options.RoundedCorners;
             _newPack.Enabled = newPackAvailable;
             _newPack.Text = newPackAvailable ? NewPackText : NewPackText + " (no data)";
         }
@@ -266,6 +274,8 @@ namespace QuickData.Plugin
         {
             _target = null;
             _topMost.Click -= OnTopMost;
+            _battTemp.Click -= OnBattTemp;
+            _rounded.Click -= OnRounded;
             _confirm.Click -= OnConfirm;
             foreach (ToolStripMenuItem item in _extraItems)
             {
@@ -290,11 +300,17 @@ namespace QuickData.Plugin
             _capacity.Dispose();
             _confirm.Dispose();
             _newPack.Dispose();
+            _battTemp.Dispose();
+            _rounded.Dispose();
             _topMost.Dispose();
             _strip.Dispose();
         }
 
         private void OnTopMost(object? sender, EventArgs e) => Target?.TogglePin();
+
+        private void OnBattTemp(object? sender, EventArgs e) => Target?.ToggleBattTemp();
+
+        private void OnRounded(object? sender, EventArgs e) => Target?.ToggleRoundedCorners();
 
         private void OnConfirm(object? sender, EventArgs e) => Target?.ConfirmNewPack();
 

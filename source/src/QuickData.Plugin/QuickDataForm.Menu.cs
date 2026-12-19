@@ -96,6 +96,29 @@ namespace QuickData.Plugin
             Log.Info(string.Format(CultureInfo.InvariantCulture, "extra load set to {0:0.#} W", _options.ExtraLoadW));
         });
 
+        /// <summary>Menu choice: show or hide the battery temperature.</summary>
+        internal void ToggleBattTemp() => Guarded("battery temperature", () =>
+        {
+            _options.ShowBatteryTemp = !_options.ShowBatteryTemp;
+            QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyBattTemp, _options.ShowBatteryTemp);
+            _persistSoon?.Invoke();
+            Log.Info(_options.ShowBatteryTemp ? "battery temperature shown" : "battery temperature hidden");
+            RefreshNow();
+            Invalidate();
+        });
+
+        /// <summary>Menu choice: round the window's corners or not.</summary>
+        internal void ToggleRoundedCorners() => Guarded("rounded corners", () =>
+        {
+            _options.RoundedCorners = !_options.RoundedCorners;
+            QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyRoundedCorners, _options.RoundedCorners);
+            _persistSoon?.Invoke();
+            _renderer.Rounded = _options.RoundedCorners;
+            ApplyShape();
+            Invalidate();
+            Log.Info(_options.RoundedCorners ? "rounded corners on" : "rounded corners off");
+        });
+
         /// <summary>Menu choice: the colour theme (saved in the plugin's own settings; the window repaints at once).</summary>
         internal void ChooseTheme(string name) => Guarded("theme", () =>
         {

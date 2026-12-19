@@ -35,9 +35,9 @@ namespace QuickData.Plugin
         /// <summary>What the cached layer depends on.</summary>
         private readonly struct StaticKey : IEquatable<StaticKey>
         {
-            public StaticKey(int w, int h, float dpi, LinkState link, Tone? modeTone, string title, bool pinned, HitZone hover, Palette colours)
+            public StaticKey(int w, int h, float dpi, LinkState link, Tone? modeTone, string title, bool pinned, HitZone hover, Palette colours, bool rounded)
             {
-                W = w; H = h; Dpi = dpi; Link = link; ModeTone = modeTone; Title = title; Pinned = pinned; Hover = hover; Colours = colours;
+                W = w; H = h; Dpi = dpi; Link = link; ModeTone = modeTone; Title = title; Pinned = pinned; Hover = hover; Colours = colours; Rounded = rounded;
             }
 
             public int W { get; }
@@ -49,10 +49,11 @@ namespace QuickData.Plugin
             public bool Pinned { get; }
             public HitZone Hover { get; }
             public Palette Colours { get; }
+            public bool Rounded { get; }
 
             public bool Equals(StaticKey o) =>
                 W == o.W && H == o.H && Dpi == o.Dpi && Link == o.Link && ModeTone == o.ModeTone &&
-                string.Equals(Title, o.Title, StringComparison.Ordinal) && Pinned == o.Pinned && Hover == o.Hover && ReferenceEquals(Colours, o.Colours);
+                string.Equals(Title, o.Title, StringComparison.Ordinal) && Pinned == o.Pinned && Hover == o.Hover && ReferenceEquals(Colours, o.Colours) && Rounded == o.Rounded;
 
             public bool Equals(StaticKey? o) => o.HasValue && Equals(o.Value);
 
@@ -256,7 +257,7 @@ namespace QuickData.Plugin
 
             // Everything that changes the static layer's look. Value texts are deliberately excluded
             // (footer text too: drawn per frame). Compared field by field: no allocation per frame.
-            var key = new StaticKey(w, h, l.Dpi, state.Link, mode?.Tone, title, pinned, hover, Theme.Current);
+            var key = new StaticKey(w, h, l.Dpi, state.Link, mode?.Tone, title, pinned, hover, Theme.Current, Rounded);
             if (_static != null && key.Equals(_staticKey))
             {
                 return _static;
@@ -332,7 +333,15 @@ namespace QuickData.Plugin
 
             using (var border = new Pen(Theme.Border))
             {
-                g.DrawRectangle(border, 0, 0, w - 1, h - 1);
+                if (Rounded)
+                {
+                    using GraphicsPath outline = RoundedShape.Path(w - 1, h - 1, RoundedShape.RadiusPx * layout.Dpi);
+                    g.DrawPath(border, outline);
+                }
+                else
+                {
+                    g.DrawRectangle(border, 0, 0, w - 1, h - 1);
+                }
             }
         }
 
@@ -340,6 +349,9 @@ namespace QuickData.Plugin
 
         private static Box Inset(Box b, float by) =>
             new Box(b.X + by, b.Y + by, Math.Max(1, b.Width - (2 * by)), Math.Max(1, b.Height - (2 * by)));
+
+        /// <summary>The window has rounded corners: its border follows them (the cached layer is rebuilt when this changes).</summary>
+        internal bool Rounded { get; set; }
 
         /// <summary>The theme changed: the cached layer and the brushes (keyed by colour) are rebuilt on the next frame.</summary>
         internal void ThemeChanged()

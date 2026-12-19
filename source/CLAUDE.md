@@ -191,13 +191,19 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
 - The 2.5.22 colours are gone (owner chose to replace them): Improved has the power card in the navy of
   the battery cards, teal #167C8A → #10686F, labels 88 % white, GPS 3D #23753A. Ocean's RTL is violet
   (AltHold magenta) so it differs from its blue flight card.
-- Battery temperature: `cs.battery_temp` through `BatteryTempTracker`. An exact 0 is "no sensor" until a
-  non-zero value has been seen in this window, then a 0 held 3 s is shown `≤0°` (snowflake, Tone.Cold).
+- Battery temperature: `cs.battery_temp` through `BatteryTempTracker`. 2.6.1: any exact 0 shows `0°`,
+  held 3 s `≤0°` (snowflake, Tone.Cold); a copter without a sensor unticks ⋯ → Battery temperature
+  (`QuickData_BattTemp`, default on; `FlightTracking` then passes NaN and logs nothing). 2.6.0 ignored a 0
+  until a non-zero reading, which hid a pack that is below 0 °C from the start.
   The owner's pack reads 0 below 0 °C; the cause (sensor or Mission Planner) is not verified, the raw value is
   logged when it becomes 0 or changes sign. Drawn per frame left of the Batt value (`QuickDataRenderer.Temp.cs`);
   `ViewState.Temp` (not a `FieldId`: layout rows and field counts are unchanged).
+- ⋯ → Rounded corners (`QuickData_RoundedCorners`, default off): `Form.Region` from `RoundedShape` (8 px × DPI),
+  rebuilt only on a size/DPI/setting change in `ApplyShape()`; the renderer draws the border rounded
+  (`Rounded` is in `StaticKey`). Managed only (the Windows 11 corner API needs P/Invoke). Region edges are not
+  anti-aliased. Not tried under Mono/Xvfb.
 - Not run on this PC (no Mono): `tools/audit-mp-api.sh` (new strings were added to `IDENT_ALLOW` from a
-  string comparison with the 2.5.x DLL: `battery_temp QuickData_Theme Theme theme Improved Graphite Ocean`),
+  string comparison with the 2.5.x DLL: `battery_temp QuickData_Theme Theme theme Improved Graphite Ocean`; 2.6.1 added `QuickData_BattTemp QuickData_RoundedCorners shape`),
   e2e, side-by-side, perf benchmark. Run `./build-offline.sh` before releasing.
 
 ## Current colours (2.5.22)

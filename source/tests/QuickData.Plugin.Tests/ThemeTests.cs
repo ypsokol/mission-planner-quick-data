@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Windows.Forms;
 using NUnit.Framework;
 using QuickData.Core;
 
@@ -211,6 +212,68 @@ namespace QuickData.Plugin.Tests
             Assert.IsTrue(Ink(Presenter.Build(Snap(0, held: true)), Theme.Cold) > 20, "held zero in the cold colour");
             Assert.IsTrue(Ink(Presenter.Build(Snap(52)), Theme.Yellow) > 20, "warm in yellow");
             Assert.IsTrue(Ink(Presenter.Build(Snap(63)), Theme.Red) > 20, "hot in red");
+        }
+
+        [Test]
+        public void SwitchItems_FollowTheSettings_AndAClickWritesOnlyItsKey()
+        {
+            var store = new MemoryStore();
+            var source = new FakeSource();
+            using var f = new QuickDataForm(source, store, null, () => new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc));
+            f.UpdateMenu();
+            ToolStripMenuItem Item(string text) => f.WindowMenu.Items.OfType<ToolStripMenuItem>().Single(i => i.Text == text);
+            Assert.IsTrue(Item("Battery temperature").Checked, "on by default");
+            Assert.IsFalse(Item("Rounded corners").Checked, "off by default");
+            Assert.IsNull(f.Region);
+
+            int before = store.Values.Count;
+            Item("Rounded corners").PerformClick();
+            Assert.AreEqual("true", store.Values[QuickDataOptions.KeyRoundedCorners]);
+            Assert.IsFalse(store.Values.ContainsKey(QuickDataOptions.KeyBattTemp));
+            Assert.IsTrue(store.Values.Count <= before + 1 + 1);
+            Assert.IsNotNull(f.Region, "the window has a shape");
+            Assert.IsTrue(f.Renderer.Rounded);
+
+            Item("Battery temperature").PerformClick();
+            Assert.AreEqual("false", store.Values[QuickDataOptions.KeyBattTemp]);
+            f.UpdateMenu();
+            Assert.IsFalse(Item("Battery temperature").Checked);
+            Assert.IsTrue(Item("Rounded corners").Checked);
+
+            Item("Rounded corners").PerformClick();
+            Assert.IsNull(f.Region, "square again");
+        }
+
+        [Test]
+        public void RoundedRegion_CutsTheCorner_AndFollowsAResize()
+        {
+            var store = new MemoryStore();
+            store.Write(QuickDataOptions.KeyRoundedCorners, "true");
+            using var f = new QuickDataForm(new FakeSource(), store, null, () => new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc));
+            f.ApplyShape();
+            Assert.IsNotNull(f.Region);
+            Assert.IsFalse(f.Region!.IsVisible(0, 0), "corner is cut");
+            Assert.IsTrue(f.Region.IsVisible(f.Width / 2, f.Height / 2));
+            int w = f.Width;
+            f.Width = w + 40;
+            f.ApplyShape();
+            Assert.IsTrue(f.Region!.IsVisible(w + 20, f.Height / 2), "the region grew with the window");
+        }
+
+        [Test]
+        public void RoundedBorder_LeavesTheCornerPixelAsWindowColour()
+        {
+            ViewState state = Presenter.Build(new TelemetrySnapshot(true, TimeSpan.FromMilliseconds(100), 10, 1, 100, 49, 20, "RTL", "SYSID 1", 0));
+            using var r = new QuickDataRenderer { Rounded = true };
+            using var bmp = new Bitmap((int)WindowLayout.BaseWidth, (int)WindowLayout.BaseHeight);
+            var layout = new WindowLayout(bmp.Width, bmp.Height, 1f);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                r.Draw(g, layout, state, "Quick Data", true, HitZone.Client);
+            }
+
+            Assert.AreNotEqual(Theme.Border.ToArgb(), bmp.GetPixel(0, 0).ToArgb(), "no square border in the corner");
+            Assert.AreEqual(Theme.Border.ToArgb(), bmp.GetPixel(bmp.Width / 2, 0).ToArgb(), "border along the edge");
         }
     }
 }

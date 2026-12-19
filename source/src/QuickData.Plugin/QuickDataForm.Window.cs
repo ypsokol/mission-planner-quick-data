@@ -1,6 +1,7 @@
 // Window: Win32 behaviour (never activated, hit testing, DPI, size and placement), painting and the mouse.
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 using QuickData.Core;
@@ -362,7 +363,48 @@ namespace QuickData.Plugin
             _layoutCache = null;
             float dpi = DpiScale;
             ApplySizeLimits(dpi);
+            ApplyShape();
             Invalidate();
+        }
+
+        // The window's shape: a rounded region (managed WinForms, no P/Invoke), or none. Rebuilt only
+        // when the size, the DPI or the setting changed. The edge is not anti-aliased: pixel-stepped corners.
+        private bool _shapeRounded;
+        private int _shapeW, _shapeH;
+        private float _shapeDpi;
+
+        /// <summary>Gives the window rounded corners, or square ones, as the setting says.</summary>
+        internal void ApplyShape()
+        {
+            bool on = _options.RoundedCorners;
+            float dpi = DpiScale;
+            if (on == _shapeRounded && Width == _shapeW && Height == _shapeH && dpi == _shapeDpi)
+            {
+                return;
+            }
+
+            _shapeRounded = on;
+            _shapeW = Width;
+            _shapeH = Height;
+            _shapeDpi = dpi;
+            Region? old = Region;
+            if (on && Width > 0 && Height > 0)
+            {
+                using GraphicsPath path = RoundedShape.Path(Width, Height, RoundedShape.RadiusPx * dpi);
+                Region = new Region(path);
+            }
+            else
+            {
+                Region = null;
+            }
+
+            old?.Dispose();
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            Guarded("shape", ApplyShape);
         }
 
         protected override void OnResizeEnd(EventArgs e)

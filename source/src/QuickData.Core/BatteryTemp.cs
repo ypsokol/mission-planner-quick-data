@@ -31,8 +31,8 @@ namespace QuickData.Core
     /// <summary>
     /// Works out what the battery temperature means. Some battery monitors report exactly 0 when the
     /// pack is colder than they can measure, and Mission Planner shows 0 too when there is no sensor at
-    /// all. So a 0 is ignored until a real (non-zero) reading has been seen in this window; after that a
-    /// 0 held for <see cref="ZeroSeconds"/> is shown as "0 or colder". Not verified on a real vehicle.
+    /// all. A 0 held for <see cref="ZeroSeconds"/> is shown as "0 or colder"; a copter without a sensor
+    /// turns the display off in the menu. Not verified on a real vehicle.
     /// </summary>
     public sealed class BatteryTempTracker
     {
@@ -41,7 +41,6 @@ namespace QuickData.Core
 
         private const double MaxPlausibleC = 150;
 
-        private bool _seenNonZero;
         private System.DateTime? _zeroSince;
         private double _lastRaw = double.NaN;
 
@@ -66,7 +65,6 @@ namespace QuickData.Core
 
             if (raw != 0)
             {
-                _seenNonZero = true;
                 _zeroSince = null;
                 ColdHeld = false;
                 ValueC = raw;
@@ -79,19 +77,11 @@ namespace QuickData.Core
             {
                 if (_lastRaw != 0)
                 {
-                    Note = _seenNonZero ? "battery temperature now reads exactly 0 C" : "battery temperature reads exactly 0 C (no sensor, or colder than it reports)";
+                    Note = "battery temperature reads exactly 0 C (colder than the sensor reports, or no sensor)";
                 }
 
-                if (_seenNonZero)
-                {
-                    ValueC = 0;
-                    ColdHeld = Since.Seconds(ref _zeroSince, nowUtc) >= ZeroSeconds;
-                }
-                else
-                {
-                    ValueC = double.NaN;
-                    ColdHeld = false;
-                }
+                ValueC = 0;
+                ColdHeld = Since.Seconds(ref _zeroSince, nowUtc) >= ZeroSeconds;
             }
 
             _lastRaw = raw;

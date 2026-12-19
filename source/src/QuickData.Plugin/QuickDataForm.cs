@@ -52,6 +52,7 @@ namespace QuickData.Plugin
             _state = _presenter.Build(TelemetrySnapshot.Disconnected);
             _clock = clock ?? (() => DateTime.UtcNow);
             _tracking = new FlightTracking(_options, (h0, v0, h1, v1) => _presenter.AccuracyTone(h0, v0) == _presenter.AccuracyTone(h1, v1));
+            _renderer.Rounded = _options.RoundedCorners;
             _renderer.BatteryMarks = (_options.RemainWarningPct / 100.0, _options.RemainCriticalPct / 100.0);
 
             Text = WindowTitle;

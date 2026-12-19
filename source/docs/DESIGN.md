@@ -554,6 +554,9 @@ Stroke about 1.5 units with round caps, anti-aliased, outline icons in the value
 - **Stale and lost:** keep the last values greyed; never show dashes for data that existed.
 - **Uncertain values:** say so in the text (`≤0°`, an `OVER 327 A` tag) instead of guessing; log the raw value once
   when something odd begins, so the cause can be found later.
+- **Rounded corners (optional, off by default):** 8 px × DPI through `Form.Region` (managed, no P/Invoke), rebuilt
+  only when size, DPI or the setting changes; the 1 px border follows the same path. Region edges are not
+  smooth, say so. A sensor that may be missing gets its own on/off menu switch rather than a guess from the value.
 - **Show / hide with hysteresis:** show above one threshold, hide after staying below a lower one for a few seconds.
 - **Smoothing:** safety numbers fall fast and recover slowly (bad news fast, good news slow; a big step for the worse
   is shown at once); numbers the pilot steers by are fast both ways. Reset filters on disarm, new battery, link

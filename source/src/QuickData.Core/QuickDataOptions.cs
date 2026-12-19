@@ -114,6 +114,12 @@ namespace QuickData.Core
         /// <summary>Default capacity presets, Ah.</summary>
         public const string DefaultCapacityPresets = "100,110,120,128,130,135";
 
+        /// <summary>Config key: show the battery temperature in the Batt row (true / false; default true).</summary>
+        public const string KeyBattTemp = Prefix + "BattTemp";
+
+        /// <summary>Config key: rounded window corners (true / false; default false).</summary>
+        public const string KeyRoundedCorners = Prefix + "RoundedCorners";
+
         /// <summary>Config key: name of the colour theme chosen in the ⋯ menu (missing or unknown: the default theme).</summary>
         public const string KeyTheme = Prefix + "Theme";
 
@@ -229,6 +235,12 @@ namespace QuickData.Core
         /// <summary>Unmeasured load added to Used while data is live, watts (0–2000; 0 = off).</summary>
         public double ExtraLoadW { get; set; } = DefaultExtraLoadW;
 
+        /// <summary>Show the battery temperature in the Batt row (⋯ menu).</summary>
+        public bool ShowBatteryTemp { get; set; } = true;
+
+        /// <summary>Round the window's corners (⋯ menu).</summary>
+        public bool RoundedCorners { get; set; }
+
         /// <summary>Name of the colour theme saved in the settings file; null when none (the plugin picks its default).</summary>
         public string? ThemeName { get; set; }
         /// <summary>Saved lowest resting voltage of the current pack; NaN when unknown.</summary>
@@ -274,6 +286,8 @@ namespace QuickData.Core
                 : (int)ReadDouble(store, KeyRefresh, DefaultRefreshHz, 1, 20);
             o.TopMost = ReadBool(store, KeyTopMost, true);
             o.OpenAtStart = ReadBool(store, KeyOpenAtStart, false);
+            o.ShowBatteryTemp = ReadBool(store, KeyBattTemp, true);
+            o.RoundedCorners = ReadBool(store, KeyRoundedCorners, false);
             o.Bounds = ParseBounds(store.Read(KeyBounds));
             if (ReadOrdered(store, KeyRemainCritical, DefaultRemainCriticalPct, KeyRemainWarning, DefaultRemainWarningPct, 0, 100, out double rCrit, out double rWarn))
             {
@@ -341,6 +355,17 @@ namespace QuickData.Core
             }
 
             store.Write(KeyOpenAtStart, open ? "true" : "false");
+        }
+
+        /// <summary>Writes one on/off menu choice and nothing else.</summary>
+        public static void SaveChoice(ISettingsStore store, string key, bool value)
+        {
+            if (store is null)
+            {
+                throw new ArgumentNullException(nameof(store));
+            }
+
+            store.Write(key, value ? "true" : "false");
         }
 
         /// <summary>Writes one menu choice given as text (the theme) and nothing else.</summary>

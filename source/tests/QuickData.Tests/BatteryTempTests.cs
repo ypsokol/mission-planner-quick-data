@@ -11,16 +11,16 @@ namespace QuickData.Tests
         private static readonly DateTime T0 = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
 
         [Test]
-        public void ZeroBeforeAnyRealReading_ShowsNothing()
+        public void ZeroFromTheStart_IsZeroThenColdAfter3s()
         {
             var t = new BatteryTempTracker();
-            for (int i = 0; i < 100; i++)
-            {
-                t.Update(T0.AddSeconds(i), 0);
-            }
-
-            Assert.IsTrue(double.IsNaN(t.ValueC), "no sensor looks like 0");
+            t.Update(T0, 0);
+            Assert.AreEqual(0.0, t.ValueC, 1e-9);
             Assert.IsFalse(t.ColdHeld);
+            t.Update(T0.AddSeconds(2), 0);
+            Assert.IsFalse(t.ColdHeld, "2 s");
+            t.Update(T0.AddSeconds(3), 0);
+            Assert.IsTrue(t.ColdHeld, "3 s");
         }
 
         [Test]
@@ -177,13 +177,28 @@ namespace QuickData.Tests
         }
 
         [Test]
-        public void FlightTracking_ZeroWithoutARealReading_IsNotShown_AndALaterZeroIsCold()
+        public void FlightTracking_SwitchedOff_ShowsNothingAndLogsNothing()
+        {
+            var o = new QuickDataOptions { ShowBatteryTemp = false };
+            var tracking = new FlightTracking(o, (a, b, c, d) => true);
+            DateTime now = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
+            for (int i = 0; i < 6; i++)
+            {
+                TelemetrySnapshot off = tracking.Update(now.AddSeconds(i), Snap(i % 2 == 0 ? 0 : 5), LinkState.Ok);
+                Assert.IsTrue(double.IsNaN(off.BatteryTempC));
+                Assert.IsNull(tracking.TempNote);
+            }
+        }
+
+        [Test]
+        public void FlightTracking_Zero_IsZeroThenCold_AndLinkLossClears()
         {
             var o = new QuickDataOptions();
             var tracking = new FlightTracking(o, (a, b, c, d) => true);
             DateTime now = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
             TelemetrySnapshot s = tracking.Update(now, Snap(0), LinkState.Ok);
-            Assert.IsTrue(double.IsNaN(s.BatteryTempC));
+            Assert.AreEqual(0, s.BatteryTempC, 1e-9);
+            Assert.IsFalse(s.TempColdHeld);
             s = tracking.Update(now.AddSeconds(1), Snap(6), LinkState.Ok);
             Assert.AreEqual(6, s.BatteryTempC, 1e-9);
             s = tracking.Update(now.AddSeconds(2), Snap(0), LinkState.Ok);
@@ -192,6 +207,41 @@ namespace QuickData.Tests
             Assert.IsTrue(s.TempColdHeld);
             s = tracking.Update(now.AddSeconds(7), Snap(0), LinkState.Disconnected);
             Assert.IsFalse(s.TempColdHeld);
+        }
+    }
+
+    [TestFixture]
+    public class SwitchOptionTests
+    {
+        [Test]
+        public void Defaults_AreTempOn_CornersOff()
+        {
+            QuickDataOptions o = QuickDataOptions.Load(new MemoryStore());
+            Assert.IsTrue(o.ShowBatteryTemp);
+            Assert.IsFalse(o.RoundedCorners);
+        }
+
+        [Test]
+        public void SavedChoices_AreRead_AndOnlyTheirKeyIsWritten()
+        {
+            var store = new MemoryStore();
+            QuickDataOptions.SaveChoice(store, QuickDataOptions.KeyBattTemp, false);
+            Assert.AreEqual(1, store.Values.Count);
+            QuickDataOptions.SaveChoice(store, QuickDataOptions.KeyRoundedCorners, true);
+            QuickDataOptions o = QuickDataOptions.Load(store);
+            Assert.IsFalse(o.ShowBatteryTemp);
+            Assert.IsTrue(o.RoundedCorners);
+        }
+
+        [Test]
+        public void BadText_FallsBackToTheDefault()
+        {
+            var store = new MemoryStore();
+            store.Write(QuickDataOptions.KeyBattTemp, "maybe");
+            store.Write(QuickDataOptions.KeyRoundedCorners, "7");
+            QuickDataOptions o = QuickDataOptions.Load(store);
+            Assert.IsTrue(o.ShowBatteryTemp);
+            Assert.IsFalse(o.RoundedCorners);
         }
     }
 

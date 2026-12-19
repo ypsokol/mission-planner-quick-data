@@ -130,8 +130,15 @@ namespace QuickData.Core
                     _zeroCountSince = now;
                 }
                 gpsAlert = _gpsHealth.Update(now, snapshot);
-                _temp.Update(now, snapshot.BatteryTempC);
-                TempNote = _temp.Note;
+                if (_options.ShowBatteryTemp)
+                {
+                    _temp.Update(now, snapshot.BatteryTempC);
+                    TempNote = _temp.Note;
+                }
+                else
+                {
+                    _temp.Pause(); // switched off in the menu: nothing shown, nothing logged
+                }
                 _currentAverage.Add(now, currentA);
 
                 // A load the battery sensor does not see (watts): added to Used and to the flying average.

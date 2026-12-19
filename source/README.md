@@ -1,7 +1,7 @@
 # QuickData — floating telemetry window for Mission Planner
 
 A small, dark, always-on-top window with the numbers a pilot needs, read-only: the plugin shows
-data and changes nothing in Mission Planner or on the vehicle. Version 2.6.0.
+data and changes nothing in Mission Planner or on the vehicle. Version 2.6.1.
 
 ![states](docs/states.png)
 
@@ -36,10 +36,9 @@ supply shows `--` without affecting the others.
 ### Battery
 
 * **Temperature.** Some battery monitors report exactly 0 when the pack is colder than they can
-  measure, and Mission Planner also shows 0 when there is no sensor at all. So a 0 is ignored until
-  a non-zero reading has been seen since the window opened; after that, a 0 that stays for 3 s shows
-  as `≤0°` with the snowflake. A pack that is below 0 from the start and never reads anything else
-  shows no temperature until it warms up. Each time the reading becomes exactly 0 or changes sign,
+  measure, and Mission Planner also shows 0 when there is no sensor at all. A 0 that stays for 3 s
+  shows as `≤0°` with the snowflake (a shorter 0 shows `0°`). On a copter without a sensor, untick
+  **⋯ → Battery temperature** (`QuickData_BattTemp`, default on) and nothing is shown or logged. Each time the reading becomes exactly 0 or changes sign,
   one line with the raw value goes to the log, to find out where the 0 comes from. Not verified on a
   real vehicle.
 * **Current over 327 A.** MAVLink carries the battery current as a 16-bit count of 10 mA, so it
@@ -125,12 +124,12 @@ queries the link.
 1. Close Mission Planner.
 2. **Unblock the download first.** Windows marks files from a downloaded zip as blocked, and
    Mission Planner then skips the DLL *silently*. In File Explorer right-click
-   `QuickData-2.6.0.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
+   `QuickData-2.6.1.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
 3. Copy `plugin\QuickDataPlugin.dll` **directly** into
    `C:\Program Files (x86)\Mission Planner\plugins\` (not a subfolder, not the main folder).
 4. If you extracted before unblocking, unblock the copied DLL instead (PowerShell as administrator):
    `Unblock-File "C:\Program Files (x86)\Mission Planner\plugins\QuickDataPlugin.dll"`.
-5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.6.0*.
+5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.6.1*.
 
 **Updating:** replace the DLL the same way. The window opens where you left it.
 
@@ -152,7 +151,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
 |---|---|
 | Nothing | DLL still blocked, or not directly in `plugins` |
 | `Plugin Load ...QuickDataPlugin.dll` but no `QuickData: loaded` | Failed to start: the lines below give the reason |
-| `QuickData: loaded v2.6.0 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
+| `QuickData: loaded v2.6.1 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
 
 ## Use
 
@@ -166,8 +165,10 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
   start; Mission Planner closing (or Windows shutting down) does not count as closing it.
 * The window cannot be maximized: a double-click on the top bar does nothing, dragging to the top
   screen edge does not snap it full screen.
-* Top bar: link dot, **⋯** (menu: Always on top, New pack…, Extra load, Capacity, Theme), **pin** (always on top), **✕** (close).
+* Top bar: link dot, **⋯** (menu: Always on top, New pack…, Extra load, Capacity, Battery temperature, Theme, Rounded corners), **pin** (always on top), **✕** (close).
   The menu also opens with a right-click where Windows allows it.
+* **⋯ → Rounded corners** (`QuickData_RoundedCorners`, default off): 8 px corners made with a window
+  shape, so the corner edge is pixel-stepped, not smooth.
 * **⋯ → Theme ▸** Improved (default), Graphite, Night ops, High contrast, Ocean, Warm sand. The window
   repaints at once and the choice is remembered (`QuickData_Theme`). Green / yellow / red keep their
   meaning in every theme and mode colours never repeat them. A theme is one small class in
@@ -205,6 +206,8 @@ enter are kept.
 | `QuickData_ExtraLoadW` | 50 | load the battery sensor does not see, watts (0 = off, up to 2000); also ⋯ → Extra load |
 | `QuickData_CapacityAh` | 0 | 0 = `BATT_CAPACITY`, else Ah used by the plugin's maths (up to 2000); also ⋯ → Capacity |
 | `QuickData_CapacityPresetsAh` | 100,110,120,128,130,135 | the Capacity menu's presets, Ah, comma-separated, up to 6 |
+| `QuickData_BattTemp` | true | show the battery temperature (⋯ → Battery temperature) |
+| `QuickData_RoundedCorners` | false | rounded window corners (⋯ → Rounded corners) |
 | `QuickData_Theme` | Improved | theme name from the ⋯ → Theme menu (an unknown name uses the default) |
 | `QuickData_StaleSeconds` | 3 | 0.5–60 |
 | `QuickData_RefreshHz` | 10 | 1–20 |
@@ -337,6 +340,7 @@ touched. See [TESTING.md](TESTING.md).
 
 | Version | Change |
 |---|---|
+| 2.6.1 | ⋯ → Battery temperature switch (default on); a 0 from the start now shows `0°`, then `≤0°` after 3 s. ⋯ → Rounded corners (off by default) |
 | 2.6.0 | Colour themes: ⋯ → Theme (Improved, Graphite, Night ops, High contrast, Ocean, Warm sand), one class per theme. The default Improved theme has one navy card family, deeper teal, brighter labels and a deeper GPS green. Battery temperature in the Batt row (icon and value, snowflake when cold, `≤0°` for a held 0) |
 | 2.5.23 | Fix: a settings file that cannot be read when the window opens (locked by another program) is no longer overwritten with defaults; it is kept as it is. Internally the code is split by job, with style checks in the build; nothing changes on screen |
 | 2.5.22 | Current colours: yellow from 250 A, red from 280 A (were 280 / 327); the OVER 327 A tag is unchanged |

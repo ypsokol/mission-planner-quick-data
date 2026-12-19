@@ -14,6 +14,7 @@ namespace QuickData.Plugin
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            Guarded("shape", ApplyShape);
             if (!_options.OpenAtStart)
             {
                 // Open now: open again at the next start. Written to the file now (only when it changes):

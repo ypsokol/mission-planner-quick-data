@@ -178,6 +178,9 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
 
 ## Themes and battery temperature (2.6.0)
 
+- Family design rules for all the owner's plugins (tokens, theme code, layout, icons, behaviour): `docs/DESIGN.md`.
+  It is copied from the real files; after changing a theme, a size or a rule here, update it too.
+
 - Colours live in `Palette` classes (`src/QuickData.Plugin/Themes/`, listed in `Themes/Palettes.cs`; the first
   is the default). `Theme.cs` keeps the old static names and reads `Theme.Current` (UI thread only), so
   drawing code is unchanged. A new theme = a class that sets what differs from the base defaults + one line

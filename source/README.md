@@ -272,6 +272,7 @@ src/QuickData.Plugin     (Core compiled in → one DLL)
   QuickDataForm            borderless window, timer, guarded tick / paint / mouse
   QuickDataRenderer        drawing, cached static layer, font cache (.Temp: BATT-row temperature)
   Palette, Themes/         colour themes: one class each, listed in Palettes.cs; Theme reads the current one
+docs/DESIGN.md           design rules for all the owner's plugin windows: colours, themes (copy-ready), layout, icons
   WindowMenu               ⋯ / right-click menu
   FileSettingsStore        the plugin's own settings.ini (atomic background writes)
   Log                      late-bound log4net → MissionPlanner.log, background writer

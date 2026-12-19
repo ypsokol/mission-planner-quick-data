@@ -1,4 +1,4 @@
-// Renderer: the title bar (link dot, menu, pin, close) and the footer.
+// Renderer: the title row (link dot, menu, pin, close) and the footer texts; neither has a bar or a divider.
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -13,16 +13,6 @@ namespace QuickData.Plugin
         {
             Box t = l.Title;
             float d = l.Dpi;
-            using (var b = new SolidBrush(Theme.Chrome))
-            {
-                g.FillRectangle(b, R(t));
-            }
-
-            using (var p = new Pen(Theme.ChromeLine))
-            {
-                g.DrawLine(p, 0, t.Bottom - 1, t.Width, t.Bottom - 1);
-            }
-
             float dot = l.StatusDot;
             float halo = 2.5f * d;
             using (var h = new SolidBrush(Color.FromArgb(0x38, Theme.ForLink(link))))
@@ -35,16 +25,22 @@ namespace QuickData.Plugin
                 g.FillEllipse(b, l.ChromePadX, (t.Height - dot) / 2f, dot, dot);
             }
 
-            // No title text: the bar holds the link dot and the buttons only.
-
-            FillRounded(g, Inset(l.MenuButton, 1.5f * d), 4f * d, hover == HitZone.MenuButton ? Theme.ButtonHover : Theme.ButtonBack);
-            DrawMenuDots(g, l.MenuButton, d);
-            Box pin = Inset(l.PinButton, 1.5f * d);
-            FillRounded(g, pin, 4f * d, hover == HitZone.PinButton ? Theme.ButtonHover : Theme.ButtonBack);
-            if (hover == HitZone.CloseButton)
+            // No bar, no line, no title text: the link dot and bare icons on the window background;
+            // a button gets a tile only while the mouse is on it.
+            if (hover == HitZone.MenuButton)
+            {
+                FillRounded(g, Inset(l.MenuButton, 1.5f * d), 4f * d, Theme.ButtonHover);
+            }
+            else if (hover == HitZone.PinButton)
+            {
+                FillRounded(g, Inset(l.PinButton, 1.5f * d), 4f * d, Theme.ButtonHover);
+            }
+            else if (hover == HitZone.CloseButton)
             {
                 FillRounded(g, Inset(l.CloseButton, 1.5f * d), 4f * d, Theme.CloseHover);
             }
+
+            DrawMenuDots(g, l.MenuButton, d);
 
             DrawPin(g, l.PinButton, pinned, d);
             DrawClose(g, l.CloseButton, d);
@@ -96,20 +92,6 @@ namespace QuickData.Plugin
             using var pen = new Pen(Theme.TitleText, Math.Max(1f, 1.2f * d));
             g.DrawLine(pen, cx - s, cy - s, cx + s, cy + s);
             g.DrawLine(pen, cx - s, cy + s, cx + s, cy - s);
-        }
-
-        private static void DrawFooter(Graphics g, WindowLayout l)
-        {
-            Box f = l.Footer;
-            using (var b = new SolidBrush(Theme.Chrome))
-            {
-                g.FillRectangle(b, R(f));
-            }
-
-            using (var p = new Pen(Theme.ChromeLine))
-            {
-                g.DrawLine(p, 0, f.Y, f.Width, f.Y);
-            }
         }
 
         /// <summary>Footer texts, drawn per frame (they change every second while data is missing).</summary>

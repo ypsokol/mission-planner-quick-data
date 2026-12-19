@@ -35,12 +35,8 @@ namespace QuickData.Core
             double? manualEtaS = null,
             double escCurrentA = double.NaN,
             bool currentAtLimit = false,
-            double? rangeKm = null,
-            double batteryTempC = double.NaN,
-            bool tempColdHeld = false)
+            double? rangeKm = null)
         {
-            BatteryTempC = batteryTempC;
-            TempColdHeld = tempColdHeld;
             RangeKm = rangeKm;
             EscCurrentA = escCurrentA;
             CurrentAtLimit = currentAtLimit;
@@ -85,12 +81,6 @@ namespace QuickData.Core
 
         /// <summary>Distance to home, metres; null when position or home is unknown.</summary>
         public double? DistanceToHomeM { get; }
-
-        /// <summary>Battery temperature, °C, as Mission Planner holds it; NaN when unknown. After the window's tracking: NaN also for a 0 that may only mean "no sensor".</summary>
-        public double BatteryTempC { get; }
-
-        /// <summary>True when the temperature has read exactly 0 long enough to mean "0 °C or colder" (see <see cref="BatteryTempTracker"/>).</summary>
-        public bool TempColdHeld { get; }
 
         /// <summary>Battery voltage, volts (0 when no battery monitor is configured).</summary>
         public double BatteryVoltageV { get; }
@@ -168,16 +158,16 @@ namespace QuickData.Core
         /// (see <see cref="CurrentLimitWatch"/>) and the range to show.
         /// </summary>
         public TelemetrySnapshot With(double currentA, double usedMah, double capacityMah, double flightCurrentA, double closingSpeedMps, GpsAlert gpsAlert,
-            double? timeLeftS, double? manualEtaS, bool currentAtLimit, double? rangeKm, double batteryTempC = double.NaN, bool tempColdHeld = false) =>
+            double? timeLeftS, double? manualEtaS, bool currentAtLimit, double? rangeKm) =>
             new TelemetrySnapshot(PortOpen, TimeSinceLastPacket, AltitudeM, GroundSpeedMps, DistanceToHomeM,
                 BatteryVoltageV, currentA, Mode, PortName, BaudRate, ClimbRateMps, usedMah, capacityMah, Armed,
-                GpsFix, Params, flightCurrentA, closingSpeedMps, Gps, gpsAlert, timeLeftS, manualEtaS, EscCurrentA, currentAtLimit, rangeKm, batteryTempC, tempColdHeld);
+                GpsFix, Params, flightCurrentA, closingSpeedMps, Gps, gpsAlert, timeLeftS, manualEtaS, EscCurrentA, currentAtLimit, rangeKm);
 
         /// <summary>A copy with other GPS quality values (everything else unchanged).</summary>
         public TelemetrySnapshot WithGps(GpsQuality gps) =>
             new TelemetrySnapshot(PortOpen, TimeSinceLastPacket, AltitudeM, GroundSpeedMps, DistanceToHomeM,
                 BatteryVoltageV, CurrentA, Mode, PortName, BaudRate, ClimbRateMps, UsedMah, CapacityMah, Armed,
-                GpsFix, Params, FlightCurrentA, ClosingSpeedMps, gps, GpsAlert, TimeLeftS, ManualEtaS, EscCurrentA, CurrentAtLimit, RangeKm, BatteryTempC, TempColdHeld);
+                GpsFix, Params, FlightCurrentA, ClosingSpeedMps, gps, GpsAlert, TimeLeftS, ManualEtaS, EscCurrentA, CurrentAtLimit, RangeKm);
 
         /// <summary>Flight mode name as reported by Mission Planner.</summary>
         public string? Mode { get; }

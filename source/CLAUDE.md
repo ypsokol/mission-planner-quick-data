@@ -2,13 +2,16 @@
 
 Mission Planner plugin (ArduPilot, Windows, .NET Framework 4.7.2, WinForms): a borderless floating
 window with live telemetry. Pilot-facing; the pilot reviews every design. Version in
-`Directory.Build.props`. Last released: 2.6.2 (audit fix: a failed Show() clears the open window).
+`Directory.Build.props`. Current: 2.7.0 (battery temperature removed, background opacity, 122/125 Ah, plain header/footer; built and
+tested on Windows, audit / e2e / perf benchmark not yet run). Last released: 2.6.2.
 
 ## Hard rules (from the owner, always in force)
 
 - **Strictly read-only.** Never modify copter parameters, Mission Planner settings, listeners,
   controllers or any external logic. No event subscriptions on Mission Planner objects, no hooks,
   no sends to the vehicle, no P/Invoke, no window ownership. Parameters are only read.
+  One exception, owner's choice 2026-12-20: the six `user32`/`gdi32` calls of the see-through background
+  (`LayeredSurface.cs`), drawing this plugin's own window only. The audit allows exactly those libraries.
 - Never recommend changing copter parameters on my own initiative.
 - **Stability and performance first; error handling always goes with optimisation.** Every entry
   point runs through `Guarded(where, action)`; faults are counted, never thrown into Mission Planner.
@@ -86,7 +89,7 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
   RTL blue #2F7CE8, AltHold violet gradient #8C6CFF → #6345E0, Guided/Stabilize dark red #9E1F2A,
   others grey.
 - No title text; top bar = link dot, "⋯" menu button (left-click; right-click does not open on the
-  owner's Windows PC), pin, close. Solid background — transparency was declined.
+  owner's Windows PC), pin, close. Solid background by default; ⋯ → Background opacity (2.7.0) fades only the background.
 - Ground speed: yellow from 25 m/s, red from 36 m/s (inclusive, on the shown rounded value;
   settings `QuickData_GroundSpeedWarningMps` / `...CriticalMps`).
 - Rejected: adaptive tiles design (2.4.0).
@@ -152,8 +155,8 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
   value up to 3 s, then `--`. Reserve = `RangeEstimator.ReservePct` 5 % (owner's choice in 2.5.17; was RemainCriticalPct 20 %). Window-open only (like all tracking).
 - ⋯ menu: fixed item pools (no items created per open), tagged by index. Extra load 0/20/30/50/60/100
   plus one "(settings file)" line for a typed value; Capacity "From BATT_CAPACITY (x Ah)" + presets
-  (`QuickData_CapacityPresetsAh`, default 100,110,120,128,130,135, max 6) + a typed value "(settings file)":
-  8 slots (2.5.14 had 7: a typed value vanished with 6 presets). Extra load choice also saves the pack state. A click writes only its key
+  (`QuickData_CapacityPresetsAh`, default 100,110,120,122,125,128,130,135, max 8) + a typed value "(settings file)":
+  10 slots (2.5.14 had 7: a typed value vanished with 6 presets; 2.7.0 added 122 and 125 Ah). Extra load choice also saves the pack state. A click writes only its key
   (`QuickDataOptions.SaveChoice`). Capacity choice is plugin maths only; never write `BATT_CAPACITY`.
 - Layout: time card + 18 px Range row (`BaseRangeRow`), BaseHeight 680. The enlarged preview height
   is derived from `BaseHeight` (it was a fixed 1180 and clipped the bottom cards).
@@ -176,7 +179,7 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
   ≤ 2 s on a never-disposed ManualResetEventSlim (on the UI thread: closes directly). Lesson: never rely
   on a posted message running during Mission Planner's exit; the e2e replays that exit exactly.
 
-## Themes and battery temperature (2.6.0)
+## Themes (2.6.0), rounded corners (2.6.1)
 
 - Family design rules for all the owner's plugins (tokens, theme code, layout, icons, behaviour): `docs/DESIGN.md`.
   It is copied from the real files; after changing a theme, a size or a rule here, update it too.
@@ -191,20 +194,33 @@ window with live telemetry. Pilot-facing; the pilot reviews every design. Versio
 - The 2.5.22 colours are gone (owner chose to replace them): Improved has the power card in the navy of
   the battery cards, teal #167C8A → #10686F, labels 88 % white, GPS 3D #23753A. Ocean's RTL is violet
   (AltHold magenta) so it differs from its blue flight card.
-- Battery temperature: `cs.battery_temp` through `BatteryTempTracker`. 2.6.1: any exact 0 shows `0°`,
-  held 3 s `≤0°` (snowflake, Tone.Cold); a copter without a sensor unticks ⋯ → Battery temperature
-  (`QuickData_BattTemp`, default on; `FlightTracking` then passes NaN and logs nothing). 2.6.0 ignored a 0
-  until a non-zero reading, which hid a pack that is below 0 °C from the start.
-  The owner's pack reads 0 below 0 °C; the cause (sensor or Mission Planner) is not verified, the raw value is
-  logged when it becomes 0 or changes sign. Drawn per frame left of the Batt value (`QuickDataRenderer.Temp.cs`);
-  `ViewState.Temp` (not a `FieldId`: layout rows and field counts are unchanged).
 - ⋯ → Rounded corners (`QuickData_RoundedCorners`, default off): `Form.Region` from `RoundedShape` (8 px × DPI),
   rebuilt only on a size/DPI/setting change in `ApplyShape()`; the renderer draws the border rounded
   (`Rounded` is in `StaticKey`). Managed only (the Windows 11 corner API needs P/Invoke). Region edges are not
   anti-aliased. Not tried under Mono/Xvfb.
-- Not run on this PC (no Mono): `tools/audit-mp-api.sh` (new strings were added to `IDENT_ALLOW` from a
-  string comparison with the 2.5.x DLL: `battery_temp QuickData_Theme Theme theme Improved Graphite Ocean`; 2.6.1 added `QuickData_BattTemp QuickData_RoundedCorners shape`),
-  e2e, side-by-side, perf benchmark. Run `./build-offline.sh` before releasing.
+- Battery temperature (2.6.0–2.6.1) was removed in 2.7.0 at the owner's request: display, menu switch, `QuickData_BattTemp`
+  (an old key left in a settings file is ignored), `cs.battery_temp` read, `Tone.Cold`, log line. Do not bring back piecemeal.
+- Not run on this PC (no Mono): `tools/audit-mp-api.sh` (identifier strings were added to `IDENT_ALLOW` by hand:
+  `QuickData_Theme Theme theme Improved Graphite Ocean QuickData_RoundedCorners shape QuickData_BackgroundOpacityPct`;
+  its P/Invoke check was rewritten for 2.7.0 and has never run: check it first), e2e, side-by-side, perf benchmark.
+  Run `./build-offline.sh` before releasing.
+
+## Header, footer and background opacity (2.7.0)
+
+- Header and footer are drawn on the window background: no bar, no divider lines (`Chrome`, `ChromeLine`, `ButtonBack`
+  colours and `DrawFooter` are gone). Bare icons, a tile only on hover (✕ red). Content 11 px from the edge
+  (`WindowLayout.ChromePadX`); the ✕ hit box ends 6 px from the right edge. Design: artifact "header, footer and button
+  styles", seamless bar + plain-text footer + bare icons.
+- ⋯ → Background opacity ▸ 100 / 80 / 60 / 40 / 20 / 0 % (`QuickData_BackgroundOpacityPct`, default 100). 100 % is the old
+  WM_PAINT path unchanged. Below it the window gets `WS_EX_LAYERED` (a new handle: `ApplyLayered()` calls `RecreateHandle`,
+  then sets the rounded region again) and no `CS_DROPSHADOW`. A layered window gets no WM_PAINT: `OnInvalidated` collects the
+  changed rectangle, a 15 ms WinForms timer turns it into one picture (`PresentLayered`): the renderer paints into an opaque
+  `Format32bppRgb` bitmap, `LayeredSurface.KeyRow` gives each pixel equal to `Theme.Background` the chosen alpha
+  (premultiplied) and every other pixel alpha 255, the rectangle is copied into a DIB section, `UpdateLayeredWindow`.
+- 0 % is alpha 1 (alpha 0 lets the mouse fall through: the window could not be dragged or reach the menu). Text edges and the
+  link dot are blended with the background colour, so they keep a 1 px rim at low opacity (not verified on a real screen: ask
+  for a zoomed photo). Any failure sets `LayeredSurface.Failed`, logs once and gives the solid window back. Not Windows
+  (Mono): always solid. Tests: `BackgroundOpacityTests` (the real layered window is shown only on Windows).
 
 ## Current colours (2.5.22)
 

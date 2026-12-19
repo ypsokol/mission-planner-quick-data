@@ -9,7 +9,7 @@
     <AnalysisLevel Condition="$(MSBuildProjectDirectory.Contains('/src/')) Or $(MSBuildProjectDirectory.Contains('\src\'))">latest-all</AnalysisLevel>
     <AnalysisLevel Condition="'$(AnalysisLevel)' == ''">latest-recommended</AnalysisLevel>
     <Deterministic>true</Deterministic>
-    <Version>2.6.2</Version>
+    <Version>2.7.0</Version>
     <Authors>QuickData</Authors>
     <Company />
     <Product>QuickData for Mission Planner</Product>

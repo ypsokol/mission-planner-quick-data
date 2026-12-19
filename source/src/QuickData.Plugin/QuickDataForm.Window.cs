@@ -115,7 +115,15 @@ namespace QuickData.Plugin
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ClassStyle |= CsDropShadow;
+                if (_layered)
+                {
+                    cp.ExStyle |= WsExLayered; // the picture comes from UpdateLayeredWindow; a drop shadow would show as a box
+                }
+                else
+                {
+                    cp.ClassStyle |= CsDropShadow;
+                }
+
                 cp.ExStyle |= WsExToolWindow; // not in Alt+Tab or taskbar
                 cp.ExStyle |= WsExNoActivate; // never takes keyboard focus from Mission Planner
                 return cp;
@@ -181,6 +189,11 @@ namespace QuickData.Plugin
         {
             try
             {
+                if (_layered)
+                {
+                    return; // a layered window is not painted: PresentLayered shows its picture
+                }
+
                 Fault("paint");
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 _renderer.Paint(e.Graphics, CurrentLayout, _state, WindowTitle, TopMost, _hover, e.ClipRectangle);

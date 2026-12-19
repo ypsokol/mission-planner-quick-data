@@ -53,6 +53,7 @@ namespace QuickData.Plugin
             _clock = clock ?? (() => DateTime.UtcNow);
             _tracking = new FlightTracking(_options, (h0, v0, h1, v1) => _presenter.AccuracyTone(h0, v0) == _presenter.AccuracyTone(h1, v1));
             _renderer.Rounded = _options.RoundedCorners;
+            _layered = WantLayered;
             _renderer.BatteryMarks = (_options.RemainWarningPct / 100.0, _options.RemainCriticalPct / 100.0);
 
             Text = WindowTitle;
@@ -170,11 +171,6 @@ namespace QuickData.Plugin
                         OnPackEvent(_tracking.PackEvent);
                     }
 
-                    if (_tracking.TempNote != null)
-                    {
-                        Log.Info(_tracking.TempNote);
-                    }
-
                     if (_tracking.LimitReached)
                     {
                         Log.Info("battery sensor at its 327 A MAVLink limit: the real current is higher (battery %, Time left may read high)");
@@ -287,6 +283,7 @@ namespace QuickData.Plugin
             if (disposing)
             {
                 _timer.Dispose();
+                DisposeLayered();
                 _renderer.Dispose();
                 if (_menuUsed)
                 {

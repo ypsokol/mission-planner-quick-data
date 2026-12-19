@@ -96,17 +96,6 @@ namespace QuickData.Plugin
             Log.Info(string.Format(CultureInfo.InvariantCulture, "extra load set to {0:0.#} W", _options.ExtraLoadW));
         });
 
-        /// <summary>Menu choice: show or hide the battery temperature.</summary>
-        internal void ToggleBattTemp() => Guarded("battery temperature", () =>
-        {
-            _options.ShowBatteryTemp = !_options.ShowBatteryTemp;
-            QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyBattTemp, _options.ShowBatteryTemp);
-            _persistSoon?.Invoke();
-            Log.Info(_options.ShowBatteryTemp ? "battery temperature shown" : "battery temperature hidden");
-            RefreshNow();
-            Invalidate();
-        });
-
         /// <summary>Menu choice: round the window's corners or not.</summary>
         internal void ToggleRoundedCorners() => Guarded("rounded corners", () =>
         {
@@ -117,6 +106,17 @@ namespace QuickData.Plugin
             ApplyShape();
             Invalidate();
             Log.Info(_options.RoundedCorners ? "rounded corners on" : "rounded corners off");
+        });
+
+        /// <summary>Menu choice: how opaque the window background is, percent (cards and text stay solid). Saved in the plugin's own settings.</summary>
+        internal void ChooseBackgroundOpacity(int percent) => Guarded("background opacity", () =>
+        {
+            _options.BackgroundOpacityPct = Math.Max(0, Math.Min(100, percent));
+            QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyBackgroundOpacity, _options.BackgroundOpacityPct);
+            _persistSoon?.Invoke();
+            ApplyLayered();
+            Invalidate();
+            Log.Info(string.Format(CultureInfo.InvariantCulture, "background opacity set to {0} %", _options.BackgroundOpacityPct));
         });
 
         /// <summary>Menu choice: the colour theme (saved in the plugin's own settings; the window repaints at once).</summary>

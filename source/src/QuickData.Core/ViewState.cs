@@ -19,8 +19,6 @@ namespace QuickData.Core
         Info,
         /// <summary>Mode highlight without a status meaning (violet: AltHold).</summary>
         Accent,
-        /// <summary>A cold battery pack (light blue).</summary>
-        Cold,
     }
 
     /// <summary>Overall link status shown by the title-bar dot and the footer.</summary>
@@ -115,9 +113,8 @@ namespace QuickData.Core
     {
         /// <summary>Creates a view state.</summary>
         public ViewState(IReadOnlyList<DisplayField> fields, LinkState link, string footerLeft, string footerRight, BarState? bars = null, Tone footerRightTone = Tone.Normal,
-            bool currentAtLimit = false, TempState? temp = null)
+            bool currentAtLimit = false)
         {
-            Temp = temp ?? TempState.None;
             CurrentAtLimit = currentAtLimit;
             FooterRightTone = footerRightTone;
             Bars = bars ?? BarState.Empty;
@@ -129,9 +126,6 @@ namespace QuickData.Core
 
         /// <summary>What the battery and time bars show.</summary>
         public BarState Bars { get; }
-
-        /// <summary>The battery temperature in the BATT row.</summary>
-        public TempState Temp { get; }
 
         /// <summary>Rows in display order; always thirteen.</summary>
         public IReadOnlyList<DisplayField> Fields { get; }
@@ -164,14 +158,14 @@ namespace QuickData.Core
         public bool CurrentAtLimit { get; }
 
         /// <summary>A copy with a different footer right text and colour.</summary>
-        public ViewState WithFooterRight(string text, Tone tone) => new ViewState(Fields, Link, FooterLeft, text, Bars, tone, CurrentAtLimit, Temp);
+        public ViewState WithFooterRight(string text, Tone tone) => new ViewState(Fields, Link, FooterLeft, text, Bars, tone, CurrentAtLimit);
 
         /// <summary>True when drawing <paramref name="other"/> would produce the same picture.</summary>
         public bool SameAs(ViewState? other)
         {
             if (other is null || other.Link != Link || other.FooterLeft != FooterLeft ||
                 other.FooterRight != FooterRight || other.FooterRightTone != FooterRightTone ||
-                other.CurrentAtLimit != CurrentAtLimit || other.Temp.Text != Temp.Text || other.Temp.Tone != Temp.Tone || other.Fields.Count != Fields.Count || !Bars.Equals(other.Bars))
+                other.CurrentAtLimit != CurrentAtLimit || other.Fields.Count != Fields.Count || !Bars.Equals(other.Bars))
             {
                 return false;
             }

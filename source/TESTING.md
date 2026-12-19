@@ -2,7 +2,7 @@
 
 ## Automated
 
-`./build-offline.sh` (or `dotnet test` on Windows) runs 879 tests (649 core, 226 plugin), the
+`./build-offline.sh` (or `dotnet test` on Windows) runs 862 tests (632 core, 230 plugin; counted with `dotnet test` on Windows), the
 read-only audit, the end-to-end check and the side-by-side check. `--quick` skips the few long
 soak tests (`[Category("Long")]`).
 
@@ -77,8 +77,12 @@ Start: **Simulation** tab → Multirotor → Stable. Wait for the vehicle to con
 | 27 | Close Mission Planner with the window open | Clean exit, no QuickData errors in the log |
 | 28 | Replay a tlog | Window follows the playback |
 | 29 | ⋯ → Extra load → 20 W, then Off | Tick moves; Used grows slower / stops growing on the ground; settings file has `QuickData_ExtraLoadW=20`, then `0` |
-| 30 | ⋯ → Capacity (100 … 135 Ah listed) → 120.0 Ah, then From BATT_CAPACITY | Used shows `120.0 / …` and Battery % changes; back to the parameter value; `BATT_CAPACITY` on the copter unchanged |
+| 30 | ⋯ → Capacity (100 … 135 Ah listed, including 122 and 125) → 120.0 Ah, then From BATT_CAPACITY | Used shows `120.0 / …` and Battery % changes; back to the parameter value; `BATT_CAPACITY` on the copter unchanged |
 | 31 | Fly over 1 km in a straight line, then RTL | Range appears after 200 m, runs to 5 % left (not 20 %), falls about 1 km per km flown in steady flight; `--` after disarm; next flight again `--` for the first 200 m |
 | 32 | Window open, close Mission Planner, start it again | Window opens by itself while Mission Planner loads, at its place; log `was open when Mission Planner closed: opening` |
 | 33 | Close the window with ✕, restart Mission Planner | Window stays closed; open it from the map menu |
 | 34 | Double-click the top bar; drag the window to the top screen edge | Size stays the same; no full screen |
+| 35 | ⋯ → Background opacity → 80, 60, 40, 20, 0 %, then 100 % (solid) | Only the background between and around the cards fades; cards, their text and the three icons stay solid; at 0 % the window can still be dragged and ⋯ still opens the menu; 100 % looks as before; the choice is in the settings file (`QuickData_BackgroundOpacityPct`) and comes back after a restart |
+| 36 | At 20 % opacity, take a zoomed photo of the footer text and the link dot | Ask: is there a thin rim of the background colour round the letters and the dot (expected, see README)? Is it acceptable? |
+| 37 | At 40 % opacity: move, resize, change Theme, tick Rounded corners, then turn the monitor scale to 150 % | Window follows; no flicker; no black box; rounded corners still cut; no QuickData error in the log |
+| 38 | Look at the top row and the footer in every theme | No bar and no line under the icons or above the footer; icons bare, a tile only under the mouse, ✕ red under the mouse; dot and footer texts clear of the corners |

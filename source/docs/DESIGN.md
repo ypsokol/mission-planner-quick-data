@@ -10,16 +10,16 @@ behaves.
 ## 1. Principles
 
 1. Read at a glance, in flight, at arm's length: big values, small labels, nothing decorative.
-2. **Colour means something.** Green / yellow / red / cold-blue are statuses of a value, nowhere else.
+2. **Colour means something.** Green / yellow / red are statuses of a value, nowhere else.
 3. Nothing moves or changes size because a value changed. Text size depends on Windows scaling only,
    never on the window size.
-4. Honest numbers: unknown is `--`, old data is grey, an uncertain value says so (`≤0°`, `OVER 327 A`).
+4. Honest numbers: unknown is `--`, old data is grey, an uncertain value says so (`OVER 327 A`).
 5. No per-frame allocations; cache what does not change; repaint only changed rows.
 6. Show the design first (rendered by the real renderer, with a small preview); build after "Build".
 
 ## 2. Colour rules
 
-- **Statuses only for values.** Green = good, yellow = warning, red = critical, cold blue = cold pack.
+- **Statuses only for values.** Green = good, yellow = warning, red = critical.
   Never for modes, buttons, borders, icons that carry no value, or decoration.
 - **Grey = stale or unknown.** Link lost or data older than the stale time: the last values stay, greyed
   (`Inactive*` tokens). `--` only when there is no value yet.
@@ -29,7 +29,7 @@ behaves.
 - **Contrast.** Labels and values at least 4.5:1 on their own card; white text on a mode card at least 3:1
   (it is 18 px bold). A test enforces this for every theme.
 - **Units** take the value's colour; beside a white value they are a softer white (white over the card, 78 %).
-- **Solid backgrounds.** No transparency (it needs P/Invoke). The window is darker than its cards so they stand out.
+- **Background opacity.** Solid by default; the pilot may fade only the window background (100 / 80 / 60 / 40 / 20 / 0 %) while cards, text and icons stay solid. It needs a layered window (a few Win32 calls), so it is an approved exception, not the default. The window is darker than its cards so they stand out.
 - **Card roles:** main card (the one number group the pilot flies by) gets the accent gradient; power card
   and bar cards are dark and calm; a status strip takes the whole strip's colour (not just a dot).
 
@@ -40,13 +40,11 @@ theme is about twenty lines. "derived" means the base class computes it (second 
 
 | Token | Role | Improved | Graphite | Night ops | High contrast | Ocean | Warm sand |
 |---|---|---|---|---|---|---|---|
-| Background | window and title bar | #1C1E24 | #17181B | #0B0C0F | #000000 | #0B1622 | #1F1A14 |
-| ChromeLine | line under the title bar | #27292F | #222428 | #16181D | #2A2D34 | #162434 | #2A241C |
+| Background | window, title row and footer | #1C1E24 | #17181B | #0B0C0F | #000000 | #0B1622 | #1F1A14 |
 | Border | window border | #33363F | #2E3036 | #22252B | #454A55 | #243649 | #3A3228 |
 | TitleText | title text | #E6E8EC | #E6E8EC | #C9CDD4 | #E6E8EC | #E6E8EC | #E6E8EC |
 | FooterText | footer text, small grey text | #7D828D | #7D828D | #737B87 | #B0B7C2 | #7D828D | #9A917F |
 | ButtonIcon | top-bar button icons | #A3A8B3 | #A3A8B3 | #A3A8B3 | #A3A8B3 | #A3A8B3 | #A3A8B3 |
-| ButtonBack | top-bar button background | #272930 | #272930 | #272930 | #1C1C1C | #272930 | #2D271F |
 | ButtonHover | button hover | #383B45 | #383B45 | #383B45 | #3A3A3A | #383B45 | #40382C |
 | CloseHover | close button hover | #C42B1C | #C42B1C | #C42B1C | #C42B1C | #C42B1C | #C42B1C |
 | TealTop | main card gradient, top | #167C8A | #3C6A8C | #0F4A53 | #00626F | #1B6AAE | #7A6A3A |
@@ -69,7 +67,6 @@ theme is about twenty lines. "derived" means the base class computes it (second 
 | Red | status: critical | #FF6B6B | #FF6B6B | #E0605F | #FF5252 | #FF6B6B | #FF7066 |
 | Blue | mode text tone (RTL-like) | #2F7CE8 | #4B8DD1 | #2866B8 | #1F6FEB | #7A5AF0 | #3F7FD0 |
 | Violet | mode text tone (accent) | #A891FF | #A891FF | #A891FF | #A891FF | #E08AD6 | #A891FF |
-| Cold | status: cold (temperature) | #7DB8FF | #7DB8FF | #7DB8FF | #8EC5FF | #7DB8FF | #7DB8FF |
 | ModeAuto | mode card: automatic | #8A5A2B | #8A5A2B | #6E4723 | #8A5A2B | #8A5A2B | #8A5A2B |
 | ModeLoiter | mode card: hold | #0B86A6 | #0B86A6 | #0A6B85 | #0B86A6 | #0B86A6 | #0B86A6 |
 | ModeDanger | mode card: manual / dangerous | #9E1F2A | #9E1F2A | #7E1822 | #9E1F2A | #9E1F2A | #9E1F2A |
@@ -86,7 +83,6 @@ Derived tokens (computed once in `Palette.Seal()` unless a theme sets them):
 
 | Token | Derived as |
 |---|---|
-| Chrome | = Background |
 | Teal | blend of TealTop and TealBottom, 50 % |
 | TealLabel | white over Teal at LabelAlpha |
 | TealUnit | white over Teal, 78 % |
@@ -123,14 +119,12 @@ namespace QuickData.Plugin
         /// <summary>Name shown in the menu and saved in the settings file.</summary>
         public string Name { get; }
 
-        // Window and title bar.
+        // Window, title row and footer.
         public Color Background { get; protected set; }
-        public Color ChromeLine { get; protected set; } = Rgb(0x27292F);
         public Color Border { get; protected set; } = Rgb(0x33363F);
         public Color TitleText { get; protected set; } = Rgb(0xE6E8EC);
         public Color FooterText { get; protected set; } = Rgb(0x7D828D);
         public Color ButtonIcon { get; protected set; } = Rgb(0xA3A8B3);
-        public Color ButtonBack { get; protected set; } = Rgb(0x272930);
         public Color ButtonHover { get; protected set; } = Rgb(0x383B45);
         public Color CloseHover { get; protected set; } = Rgb(0xC42B1C);
 
@@ -154,7 +148,7 @@ namespace QuickData.Plugin
         public Color HealthCalmText { get; protected set; } = Rgb(0xD5D9E0);
         public Color ThresholdMark { get; protected set; } = Color.FromArgb(0x5A, 0xFF, 0xFF, 0xFF);
 
-        // Values and status. Cold is the temperature colour of a cold pack; Blue and Violet are
+        // Values and status. Blue and Violet are
         // mode-only text tones.
         public Color Value { get; protected set; } = Color.White;
         public Color Green { get; protected set; } = Rgb(0x8BD45B);
@@ -162,7 +156,6 @@ namespace QuickData.Plugin
         public Color Red { get; protected set; } = Rgb(0xFF6B6B);
         public Color Blue { get; protected set; } = Rgb(0x2F7CE8);
         public Color Violet { get; protected set; } = Rgb(0xA891FF);
-        public Color Cold { get; protected set; } = Rgb(0x7DB8FF);
 
         // Mode cards. Mode colours never repeat a status colour (green, yellow, red stay for values).
         public Color ModeAuto { get; protected set; } = Rgb(0x8A5A2B);
@@ -179,7 +172,6 @@ namespace QuickData.Plugin
         public Color InactiveLabel { get; protected set; } = Rgb(0x646973);
 
         // Derived from the base colours by Seal() unless a theme sets them itself.
-        public Color Chrome { get; protected set; }
         public Color Teal { get; protected set; }
         public Color TealLabel { get; protected set; }
         public Color TealUnit { get; protected set; }
@@ -201,7 +193,6 @@ namespace QuickData.Plugin
         /// <summary>Fills every colour the theme left unset from the base colours. Runs once, from <see cref="Palettes"/>.</summary>
         internal void Seal()
         {
-            Fill(c => Chrome = c, Chrome, Background);
             Color teal = Theme.Blend(TealTop, TealBottom, 0.5);
             Fill(c => Teal = c, Teal, teal);
             Fill(c => TealLabel = c, TealLabel, Theme.Blend(Color.White, Teal, LabelAlpha));
@@ -307,7 +298,6 @@ namespace QuickData.Plugin
         internal static Palette Current { get; set; } = Palettes.Default;
 
         public static Color Background => Current.Background;
-        public static Color Chrome => Current.Chrome;
         // ... one property per token, same names as Palette ...
 
         /// <summary>Text colour of a value on its card.</summary>
@@ -318,13 +308,9 @@ namespace QuickData.Plugin
             Tone.Critical => Red,
             Tone.Info => Blue,
             Tone.Accent => Violet,
-            Tone.Cold => Cold,
             Tone.Inactive => InactiveValue,
             _ => Value,
         };
-
-        /// <summary>Colour of the battery temperature: a softer white when normal, otherwise the tone's colour.</summary>
-        public static Color TempColor(Tone tone) => tone == Tone.Normal ? SlateUnit : ForTone(tone);
 
         /// <summary>Unit colour: the value's colour; beside a white value a softer white on that card.</summary>
         public static Color UnitFor(Tone tone, Color softWhite) => tone == Tone.Normal ? softWhite : ForTone(tone);
@@ -353,8 +339,6 @@ reference, and the renderer drops colour-keyed brushes and pens.
             }
 
             _brushes.Clear();
-            _tempPen?.Dispose();
-            _tempPen = null;
             _staticKey = null;
         }
 ```
@@ -444,7 +428,7 @@ opening). Slots at least as many as themes; a test checks that.
                 Assert.IsTrue(Contrast(Color.White, p.Navy) >= 4.5, p.Name + " battery values");
                 Assert.IsTrue(Contrast(Color.White, p.GpsGood) >= 4.5, p.Name + " GPS 3D strip");
                 Assert.IsTrue(Contrast(p.HealthCalmText, p.HealthCalm) >= 4.5, p.Name + " GPS health line");
-                foreach (Color status in new[] { p.Green, p.Yellow, p.Red, p.Cold })
+                foreach (Color status in new[] { p.Green, p.Yellow, p.Red })
                 {
                     Assert.IsTrue(Contrast(status, p.Slate) >= 4.5, p.Name + " status colour on the power card");
                     Assert.IsTrue(Contrast(status, p.Navy) >= 4.5, p.Name + " status colour on the battery card");
@@ -488,6 +472,7 @@ The window may grow; text never grows with it (text size = DPI scale only). Mini
 | Bar card (header, bar, sub line) | 62 px | Extra line in a bar card | 18 px |
 | Mode card | 56 px | Status strip / health line | 30 / 22 px |
 | Card corner radius | 7 px | Link dot | 6 px |
+| Title row and footer content inset | 11 px | Buttons (hit boxes) | 18 × 16 px, right edge 6 px from the window edge |
 
 Font: Segoe UI, bold. Value 18, unit 10, label 9.5 (UPPERCASE), time 17, mode 18, bar value 15.5, bar sub
 line 12.5 / 11, status strip 13.5, health line 10.5, title bar 11, footer 9.5 (px at 96 DPI). Measure text
@@ -495,15 +480,15 @@ once per shape (digits as `0`), shrink to fit in 0.5 px steps down to 9 px, neve
 
 ## 6. Components
 
-- **Top bar:** link dot (green live / yellow stale / red lost), ⋯ menu button, pin (always on top), ✕.
-  No title text. Left-click on ⋯ opens the menu; right-click anywhere also does where Windows allows it.
-  Dragging the bar moves the window; it must not maximize (swallow double-click and snap).
+- **Top row:** link dot (green live / yellow stale / red lost), ⋯ menu button, pin (always on top), ✕, drawn on the window
+  background: no bar, no divider line, no title text, bare icons (a tile only while the mouse is on a button; ✕ turns red). Left-click on ⋯ opens the menu; right-click anywhere also does where Windows allows it.
+  Dragging the row moves the window; it must not maximize (swallow double-click and snap).
 - **Value row:** value right-aligned with its unit, label under it, all right-aligned; separator lines between rows.
 - **Bar card:** label left, value right; a rounded track with a fill coloured by the same tone as its value;
   an optional tick for a threshold.
 - **Mode card:** one flat colour per mode family (an accent family may use a two-colour gradient); white text.
 - **Status strip:** the whole strip takes the status colour; dark text on yellow, white on the others.
-- **Footer:** vehicle id left, update rate or "No data 12 s" right; confirmations ("Pack reset") in green for a few seconds.
+- **Footer:** plain text on the window background, no bar or line; vehicle id left, update rate or "No data 12 s" right; confirmations ("Pack reset") in green for a few seconds.
 - **States:** live (full colour), stale (values stay, everything grey), lost / never connected (grey, footer says so).
   Each component is previewed in all three before a design is approved.
 
@@ -512,36 +497,21 @@ once per shape (digits as `0`), shrink to fit in 0.5 px steps down to 9 px, neve
 Drawn with GDI shapes on a 16-unit grid (24 wide for combined icons) scaled by the DPI: no image files.
 Stroke about 1.5 units with round caps, anti-aliased, outline icons in the value's colour, one reused pen
 (rebuilt only when its colour or width changes) and cached brushes. Put an icon where the row is empty
-(the left side of a right-aligned value), never a separate line. Example: the battery + thermometer
-(snowflake when cold) in the Batt row:
+(the left side of a right-aligned value), never a separate line. Example: the ⋯ menu button, three dots:
 
 ```csharp
-            Color c = Theme.TempColor(temp.Tone);
-            float s = l.ValueFontPx * 0.85f;      // icon height
-            float k = s / 16f;                    // icon drawn on a 24 x 16 grid
-            float x0 = row.X + l.CardPadX;
-            float y0 = row.Y + ((row.Height - s) / 2f);
-            Pen pen = TempPen(c, Math.Max(1f, 1.5f * k));
-            SmoothingMode old = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            float width;
-            if (temp.IsCold)
+        private static void DrawMenuDots(Graphics g, Box box, float d)
+        {
+            float cx = box.X + (box.Width / 2f);
+            float cy = box.Y + (box.Height / 2f);
+            float r = 1.3f * d;
+            float step = 4f * d;
+            using var brush = new SolidBrush(Theme.ButtonIcon);
+            for (int i = -1; i <= 1; i++)
             {
-                // snowflake: three crossing lines
-                g.DrawLine(pen, x0 + (8 * k), y0 + (1.5f * k), x0 + (8 * k), y0 + (14.5f * k));
-                g.DrawLine(pen, x0 + (2.4f * k), y0 + (4.7f * k), x0 + (13.6f * k), y0 + (11.3f * k));
-                g.DrawLine(pen, x0 + (2.4f * k), y0 + (11.3f * k), x0 + (13.6f * k), y0 + (4.7f * k));
-                width = 16 * k;
+                g.FillEllipse(brush, cx + (i * step) - r, cy - r, 2 * r, 2 * r);
             }
-            else
-            {
-                // battery outline with its terminal, and a thermometer beside it
-                g.DrawRectangle(pen, x0 + k, y0 + (5 * k), 15 * k, 9 * k);
-                g.FillRectangle(Brush(c), x0 + (16.5f * k), y0 + (8 * k), 1.8f * k, 3 * k);
-                g.DrawLine(pen, x0 + (21 * k), y0 + (2 * k), x0 + (21 * k), y0 + (10 * k));
-                g.FillEllipse(Brush(c), x0 + (19.1f * k), y0 + (10.1f * k), 3.8f * k, 3.8f * k);
-                width = 24 * k;
-            }
+        }
 ```
 
 ## 8. Behaviour rules
@@ -552,11 +522,16 @@ Stroke about 1.5 units with round caps, anti-aliased, outline icons in the value
 - **Settings:** the plugin's own file only; every key prefixed with the plugin's name; invalid values are ignored
   (defaults), a warning/critical pair in the wrong order falls back to both defaults.
 - **Stale and lost:** keep the last values greyed; never show dashes for data that existed.
-- **Uncertain values:** say so in the text (`≤0°`, an `OVER 327 A` tag) instead of guessing; log the raw value once
+- **Uncertain values:** say so in the text (an `OVER 327 A` tag) instead of guessing; log the raw value once
   when something odd begins, so the cause can be found later.
 - **Rounded corners (optional, off by default):** 8 px × DPI through `Form.Region` (managed, no P/Invoke), rebuilt
   only when size, DPI or the setting changes; the 1 px border follows the same path. Region edges are not
   smooth, say so. A sensor that may be missing gets its own on/off menu switch rather than a guess from the value.
+- **Background opacity (optional, solid by default):** below 100 % the window is a layered window: the renderer paints an
+  opaque bitmap as usual, every pixel equal to the background colour then gets the chosen alpha (premultiplied) and every
+  other pixel is solid, and the changed rectangle is copied into a DIB and shown with `UpdateLayeredWindow`. Six calls in
+  `user32` / `gdi32`, drawing this window only. 0 % is alpha 1, not 0, so the window keeps catching the mouse. Text edges
+  keep a thin rim of the background colour; a failure falls back to the solid window and is logged once.
 - **Show / hide with hysteresis:** show above one threshold, hide after staying below a lower one for a few seconds.
 - **Smoothing:** safety numbers fall fast and recover slowly (bad news fast, good news slow; a big step for the worse
   is shown at once); numbers the pilot steers by are fast both ways. Reset filters on disarm, new battery, link

@@ -112,10 +112,10 @@ namespace QuickData.Core
         /// <summary>Config key: capacities offered in the menu, Ah, comma separated.</summary>
         public const string KeyCapacityPresets = Prefix + "CapacityPresetsAh";
         /// <summary>Default capacity presets, Ah.</summary>
-        public const string DefaultCapacityPresets = "100,110,120,128,130,135";
+        public const string DefaultCapacityPresets = "100,110,120,122,125,128,130,135";
 
-        /// <summary>Config key: show the battery temperature in the Batt row (true / false; default true).</summary>
-        public const string KeyBattTemp = Prefix + "BattTemp";
+        /// <summary>Config key: how opaque the window background is, percent (0–100; default 100 = solid). Cards and text stay solid.</summary>
+        public const string KeyBackgroundOpacity = Prefix + "BackgroundOpacityPct";
 
         /// <summary>Config key: rounded window corners (true / false; default false).</summary>
         public const string KeyRoundedCorners = Prefix + "RoundedCorners";
@@ -230,13 +230,13 @@ namespace QuickData.Core
         public double PackExtraMah { get; set; }
         /// <summary>Capacity used instead of BATT_CAPACITY, Ah; 0 = BATT_CAPACITY.</summary>
         public double CapacityAh { get; set; }
-        /// <summary>Capacities offered in the menu, Ah (1–2000, up to 6).</summary>
-        public System.Collections.Generic.IReadOnlyList<double> CapacityPresetsAh { get; set; } = new[] { 100.0, 110.0, 120.0, 128.0, 130.0, 135.0 };
+        /// <summary>Capacities offered in the menu, Ah (1–2000, up to 8).</summary>
+        public System.Collections.Generic.IReadOnlyList<double> CapacityPresetsAh { get; set; } = new[] { 100.0, 110.0, 120.0, 122.0, 125.0, 128.0, 130.0, 135.0 };
         /// <summary>Unmeasured load added to Used while data is live, watts (0–2000; 0 = off).</summary>
         public double ExtraLoadW { get; set; } = DefaultExtraLoadW;
 
-        /// <summary>Show the battery temperature in the Batt row (⋯ menu).</summary>
-        public bool ShowBatteryTemp { get; set; } = true;
+        /// <summary>Opacity of the window background, percent: 100 solid, 0 clear (⋯ menu; the cards and text stay solid).</summary>
+        public int BackgroundOpacityPct { get; set; } = 100;
 
         /// <summary>Round the window's corners (⋯ menu).</summary>
         public bool RoundedCorners { get; set; }
@@ -286,8 +286,8 @@ namespace QuickData.Core
                 : (int)ReadDouble(store, KeyRefresh, DefaultRefreshHz, 1, 20);
             o.TopMost = ReadBool(store, KeyTopMost, true);
             o.OpenAtStart = ReadBool(store, KeyOpenAtStart, false);
-            o.ShowBatteryTemp = ReadBool(store, KeyBattTemp, true);
             o.RoundedCorners = ReadBool(store, KeyRoundedCorners, false);
+            o.BackgroundOpacityPct = (int)Math.Round(ReadDouble(store, KeyBackgroundOpacity, 100, 0, 100));
             o.Bounds = ParseBounds(store.Read(KeyBounds));
             if (ReadOrdered(store, KeyRemainCritical, DefaultRemainCriticalPct, KeyRemainWarning, DefaultRemainWarningPct, 0, 100, out double rCrit, out double rWarn))
             {
@@ -331,13 +331,13 @@ namespace QuickData.Core
             return o;
         }
 
-        /// <summary>Capacity presets from "100,110,120": 1–2000 Ah, at most 6, invalid entries skipped.</summary>
+        /// <summary>Capacity presets from "100,110,120": 1–2000 Ah, at most 8, invalid entries skipped.</summary>
         public static System.Collections.Generic.IReadOnlyList<double> ParsePresets(string? text)
         {
             var list = new System.Collections.Generic.List<double>();
             foreach (string part in (text ?? string.Empty).Split(','))
             {
-                if (double.TryParse(part.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= 1 && v <= 2000 && !list.Contains(v) && list.Count < 6)
+                if (double.TryParse(part.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= 1 && v <= 2000 && !list.Contains(v) && list.Count < 8)
                 {
                     list.Add(v);
                 }

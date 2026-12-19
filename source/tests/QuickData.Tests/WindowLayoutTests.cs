@@ -65,7 +65,7 @@ namespace QuickData.Tests
             var l = new WindowLayout(WindowLayout.BaseWidth, WindowLayout.BaseHeight, 1f);
             Assert.IsTrue(l.CloseButton.Y >= 0 && l.CloseButton.Bottom <= l.Title.Bottom);
             Assert.AreEqual(l.CloseButton.X, l.PinButton.Right, 0.001);
-            Assert.AreEqual(WindowLayout.BaseWidth - 2f, l.CloseButton.Right, 0.001);
+            Assert.AreEqual(WindowLayout.BaseWidth - 6f, l.CloseButton.Right, 0.001);
             Assert.IsTrue(l.PinButton.X > l.ChromePadX + l.StatusDot + 60f, "room for the title");
         }
 

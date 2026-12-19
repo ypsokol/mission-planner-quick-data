@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Audits the compiled plugin so it stays strictly read-only towards Mission Planner.
 # Fails if the DLL references any Mission Planner member outside the allowlist, any
-# input hook / message filter, any native (P/Invoke) import, or anything that sends
-# to the vehicle or saves config.xml. Requires `monodis` (mono-utils). On Windows, point MONODIS
+# input hook / message filter, any native (P/Invoke) import other than the see-through background's
+# six window-drawing calls (user32 and gdi32 only), or anything that sends to the vehicle or saves config.xml. Requires `monodis` (mono-utils). On Windows, point MONODIS
 # at monodis.exe from Mono for Windows (an administrative extract of its MSI is enough):
 #   MONODIS=/c/path/Mono/bin/monodis.exe tools/audit-mp-api.sh
 set -euo pipefail
@@ -37,6 +37,7 @@ REFLECTION_ALLOW=(
   "System.Reflection.PropertyInfo.GetIndexParameters"
   "System.Reflection.PropertyInfo.GetValue"
   "System.Reflection.PropertyInfo.op_Inequality"
+  "System.Runtime.InteropServices.Marshal.Copy"
   "System.Type.GetField"
   "System.Type.GetProperty"
   "System.Type.GetType"
@@ -50,14 +51,14 @@ REFLECTION_ALLOW=(
 # Every identifier-like string literal in the DLL. ("verticalspeed" is deliberately absent:
 # its getter writes to Mission Planner's backing field.) Any new name (for example a Mission
 # Planner method name) must be reviewed and added here deliberately.
-IDENT_ALLOW="Range QuickData_BattTemp QuickData_RoundedCorners shape km capacity QuickData_OpenAtStart QuickData_CapacityAh QuickData_CapacityPresetsAh QuickData_PackExtraMah QuickData_ExtraLoadW esc1_curr esc2_curr esc3_curr esc4_curr esc5_curr esc6_curr esc7_curr esc8_curr esc9_curr esc10_curr esc11_curr esc12_curr esc13_curr esc14_curr esc15_curr esc16_curr A Ag0 last DGPS GPS QuickData_MarginCriticalMin QuickData_MarginWarnMin gpsstatus p values closing paint pin placement read refresh Ah BATT_CAPACITY Item QuickData_PackBaselineMah QuickData_PackRestV QuickData_RemainCriticalPct QuickData_RemainWarnPct Remaining Used Value armed battery_usedmah param timestampFrequency alt Altitude AUTO Batt battery_voltage climbrate compid compidcurrent comPort Connected cs
+IDENT_ALLOW="Range QuickData_BackgroundOpacityPct QuickData_RoundedCorners shape km capacity QuickData_OpenAtStart QuickData_CapacityAh QuickData_CapacityPresetsAh QuickData_PackExtraMah QuickData_ExtraLoadW esc1_curr esc2_curr esc3_curr esc4_curr esc5_curr esc6_curr esc7_curr esc8_curr esc9_curr esc10_curr esc11_curr esc12_curr esc13_curr esc14_curr esc15_curr esc16_curr A Ag0 last DGPS GPS QuickData_MarginCriticalMin QuickData_MarginWarnMin gpsstatus p values closing paint pin placement read refresh Ah BATT_CAPACITY Item QuickData_PackBaselineMah QuickData_PackRestV QuickData_RemainCriticalPct QuickData_RemainWarnPct Remaining Used Value armed battery_usedmah param timestampFrequency alt Altitude AUTO Batt battery_voltage climbrate compid compidcurrent comPort Connected cs
 culture Current current Distance DistToHome Error F false faultThreshold g GetLogger
 groundspeed Info lastvalidpacket lat layout lng logEvery LOITER ALTHOLD ALT_HOLD GUIDED STABILIZE m mainType MAVlist
 MissionPlanner.MainV2 Mode mode multiplieralt multiplierdist multiplierspeed options path
 QuickData QuickData_BattCriticalV QuickData_BattWarnV QuickData_Bounds
 QuickData_CurrentAvgSeconds QuickData_CurrentCriticalA QuickData_CurrentWarnA
 QuickData_RefreshHz QuickData_SettingsVersion QuickData_StaleSeconds QuickData_TopMost R RTL s
-settings.ini source Speed state store sysid sysidcurrent true V Warn window workAreas GLITCH glitch prearm QuickData_GpsAccWarnM QuickData_GpsAccCriticalM QuickData_GpsSpeedAccWarnMps QuickData_GpsSpeedAccCriticalMps QuickData_GroundSpeedWarningMps QuickData_GroundSpeedCriticalMps gpsh_acc gpsvel_acc sensors_health sensors_enabled sensors_present seen messages menu snapshot sameColour battery_temp QuickData_Theme Theme theme Improved Graphite Ocean"
+settings.ini source Speed state store sysid sysidcurrent true V Warn window workAreas GLITCH glitch prearm QuickData_GpsAccWarnM QuickData_GpsAccCriticalM QuickData_GpsSpeedAccWarnMps QuickData_GpsSpeedAccCriticalMps QuickData_GroundSpeedWarningMps QuickData_GroundSpeedCriticalMps gpsh_acc gpsvel_acc sensors_health sensors_enabled sensors_present seen messages menu snapshot sameColour QuickData_Theme Theme theme Improved Graphite Ocean"
 
 fail=0
 refs=$(monodis --memberref "$DLL" 2>/dev/null | sed -n 's/.*Resolved: \[\(MissionPlanner[^]]*\|Interfaces\|MAVLink\)\]\(.*\)$/\2/p' | sort -u)
@@ -117,9 +118,16 @@ while IFS= read -r w; do
   fi
 done <<< "$idents"
 
-if monodis --moduleref "$DLL" 2>/dev/null | grep -qE "^[0-9]+:"; then
-  echo "AUDIT FAIL: native (P/Invoke) imports present:"; monodis --moduleref "$DLL"; fail=1
-fi
+# Native imports: only the see-through background's calls, from user32 and gdi32 (owner-approved exception,
+# 2026-12-20): UpdateLayeredWindow, CreateCompatibleDC, CreateDIBSection, SelectObject, DeleteObject, DeleteDC.
+# They draw this plugin's own window only. Any other library, or more than six imports, fails.
+mods=$(monodis --moduleref "$DLL" 2>/dev/null | sed -n 's/^[0-9]*: *//p' | tr 'A-Z' 'a-z' | sed 's/\.dll$//' | sort -u)
+while IFS= read -r m; do
+  [ -z "$m" ] && continue
+  if [ "$m" != "user32" ] && [ "$m" != "gdi32" ]; then echo "AUDIT FAIL: native (P/Invoke) library not allowed: $m"; fail=1; fi
+done <<< "$mods"
+imports=$(monodis "$DLL" 2>/dev/null | grep -c "pinvokeimpl" || true)
+if [ "$imports" -gt 6 ]; then echo "AUDIT FAIL: $imports native (P/Invoke) imports; only the six window-drawing calls are allowed"; fail=1; fi
 
 if [ $fail -ne 0 ]; then exit 1; fi
-echo "API audit passed: $used compile-time Mission Planner members (plugin plumbing); reflection limited to field/getter reads; all name strings reviewed; no hooks, no P/Invoke, no sends, no Mission Planner settings, no link-object access, no event subscriptions on Mission Planner objects, no window ownership."
+echo "API audit passed: $used compile-time Mission Planner members (plugin plumbing); reflection limited to field/getter reads; all name strings reviewed; no hooks, P/Invoke only for the see-through background (user32/gdi32, six calls), no sends, no Mission Planner settings, no link-object access, no event subscriptions on Mission Planner objects, no window ownership."

@@ -105,7 +105,12 @@ namespace QuickData.Plugin.Tests
             int x0 = (int)Math.Ceiling(DesignLayout.ChromePadX + DesignLayout.StatusDot + 4), x1 = (int)DesignLayout.MenuButton.X - 1;
             var between = new Rectangle(x0, (int)t.Y + 1, Math.Max(1, x1 - x0), (int)t.Height - 2);
             Assert.AreEqual(0, CountColour(bmp, between, Theme.TitleText, 60), "nothing written between the dot and the buttons");
-            Assert.AreEqual(between.Width * between.Height, CountColour(bmp, between, Theme.Chrome, 2), "plain title bar there");
+            Assert.AreEqual(between.Width * between.Height, CountColour(bmp, between, Theme.Background, 2), "plain window background there");
+            var bottomRow = new Rectangle(x0, (int)t.Bottom - 1, Math.Max(1, x1 - x0), 1);
+            Assert.AreEqual(bottomRow.Width, CountColour(bmp, bottomRow, Theme.Background, 2), "no line under the title");
+            Box f = DesignLayout.Footer;
+            var topRow = new Rectangle(x0, (int)f.Y, Math.Max(1, x1 - x0), 1);
+            Assert.AreEqual(topRow.Width, CountColour(bmp, topRow, Theme.Background, 2), "no line above the footer");
         }
 
         [Test]
@@ -194,14 +199,14 @@ namespace QuickData.Plugin.Tests
             Assert.AreEqual(0, CountColour(bmp, cards, Theme.Red, 12));
             Assert.AreEqual(0, CountColour(bmp, cards, Theme.Green, 12));
             Assert.AreEqual(0, CountColour(bmp, cards, Theme.Teal, 4));
-            Assert.IsTrue(CountColour(bmp, new Rectangle(4, 5, 10, 10), Theme.Red) > 10, "title dot red");
+            Assert.IsTrue(CountColour(bmp, new Rectangle((int)DesignLayout.ChromePadX - 2, 5, 10, 10), Theme.Red) > 10, "title dot red");
         }
 
         [Test]
         public void Connected_HasGreenDot()
         {
             using Bitmap bmp = Render(Presenter.Build(Samples.Live()));
-            Assert.IsTrue(CountColour(bmp, new Rectangle(4, 5, 10, 10), Theme.Green) > 10);
+            Assert.IsTrue(CountColour(bmp, new Rectangle((int)DesignLayout.ChromePadX - 2, 5, 10, 10), Theme.Green) > 10);
         }
 
         [Test]
@@ -841,24 +846,17 @@ namespace QuickData.Plugin.Tests
                 bmp.Save(Path.Combine(dir, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
             }
 
-            // every theme, and the temperature states in the default theme
-            TelemetrySnapshot Temp(double t, bool held = false) => new TelemetrySnapshot(true, TimeSpan.FromMilliseconds(200), 122.84, 17.12, 5364.13, 49.3, 181.04, "RTL", "SYSID 1", 0, -2.35, 51300, 64000, true, 3, Rtl, 210.3, 14.0,
-                gps: new GpsQuality(50.45, 30.52, 1.2, 0.2, true, GpsMessage.None), rangeKm: 128.4, batteryTempC: t, tempColdHeld: held);
+            // every theme
+            TelemetrySnapshot Sample() => new TelemetrySnapshot(true, TimeSpan.FromMilliseconds(200), 122.84, 17.12, 5364.13, 49.3, 181.04, "RTL", "SYSID 1", 0, -2.35, 51300, 64000, true, 3, Rtl, 210.3, 14.0,
+                gps: new GpsQuality(50.45, 30.52, 1.2, 0.2, true, GpsMessage.None), rangeKm: 128.4);
             Palette before = Theme.Current;
             try
             {
                 foreach (Palette p in Palettes.All)
                 {
                     Theme.Current = p;
-                    using Bitmap tb = Render(Presenter.Build(Temp(24)), w: (int)(WindowLayout.BaseWidth * 2), h: (int)(WindowLayout.BaseHeight * 2), dpi: 2f);
+                    using Bitmap tb = Render(Presenter.Build(Sample()), w: (int)(WindowLayout.BaseWidth * 2), h: (int)(WindowLayout.BaseHeight * 2), dpi: 2f);
                     tb.Save(Path.Combine(dir, "t-" + p.Name.Replace(' ', '-') + ".png"), System.Drawing.Imaging.ImageFormat.Png);
-                }
-
-                Theme.Current = Palettes.Default;
-                foreach (var (name, snap) in new[] { ("temp-cold", Temp(-7)), ("temp-held-zero", Temp(0, held: true)), ("temp-warm", Temp(52)), ("temp-hot", Temp(63)) })
-                {
-                    using Bitmap tb = Render(Presenter.Build(snap), w: (int)(WindowLayout.BaseWidth * 2), h: (int)(WindowLayout.BaseHeight * 2), dpi: 2f);
-                    tb.Save(Path.Combine(dir, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
                 }
             }
             finally

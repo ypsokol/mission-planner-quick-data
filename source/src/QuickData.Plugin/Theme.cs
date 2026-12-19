@@ -12,13 +12,10 @@ namespace QuickData.Plugin
         internal static Palette Current { get; set; } = Palettes.Default;
 
         public static Color Background => Current.Background;
-        public static Color Chrome => Current.Chrome;
-        public static Color ChromeLine => Current.ChromeLine;
         public static Color Border => Current.Border;
         public static Color TitleText => Current.TitleText;
         public static Color FooterText => Current.FooterText;
         public static Color ButtonIcon => Current.ButtonIcon;
-        public static Color ButtonBack => Current.ButtonBack;
         public static Color ButtonHover => Current.ButtonHover;
         public static Color CloseHover => Current.CloseHover;
         public static Color TealTop => Current.TealTop;
@@ -49,7 +46,6 @@ namespace QuickData.Plugin
         public static Color Red => Current.Red;
         public static Color Blue => Current.Blue;
         public static Color Violet => Current.Violet;
-        public static Color Cold => Current.Cold;
         public static Color ModeAuto => Current.ModeAuto;
         public static Color ModeLoiter => Current.ModeLoiter;
         public static Color ModeDanger => Current.ModeDanger;
@@ -72,13 +68,9 @@ namespace QuickData.Plugin
             Tone.Critical => Red,
             Tone.Info => Blue,
             Tone.Accent => Violet,
-            Tone.Cold => Cold,
             Tone.Inactive => InactiveValue,
             _ => Value,
         };
-
-        /// <summary>Colour of the battery temperature: a softer white when normal, otherwise the tone's colour.</summary>
-        public static Color TempColor(Tone tone) => tone == Tone.Normal ? SlateUnit : ForTone(tone);
 
         /// <summary>Unit colour: the value's colour; beside a white value a softer white on that card.</summary>
         public static Color UnitFor(Tone tone, Color softWhite) => tone == Tone.Normal ? softWhite : ForTone(tone);

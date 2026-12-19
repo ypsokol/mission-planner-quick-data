@@ -33,13 +33,19 @@ namespace QuickData.Plugin
         /// <summary>Menu text of the colour theme choice.</summary>
         internal const string ThemeText = "Theme";
 
+        /// <summary>Menu text of the background opacity choice.</summary>
+        internal const string OpacityText = "Background opacity";
+
+        /// <summary>Background opacities offered, percent (100 = solid, 0 = clear).</summary>
+        internal static readonly int[] OpacitySteps = { 100, 80, 60, 40, 20, 0 };
+
         /// <summary>Extra loads offered, watts (0 = off).</summary>
         internal static readonly double[] ExtraLoads = { 0, 20, 30, 50, 60, 100 };
 
         // Fixed item pools: texts and ticks change on each opening, the items themselves never do
         // (WinForms keeps part of a disposed item's state, so items are not rebuilt).
         private const int ThemeSlots = 8; // at least Palettes.All.Length (a test checks)
-        private const int CapacitySlots = 8; // "From BATT_CAPACITY" + up to 6 presets + a value typed in the file
+        private const int CapacitySlots = 10; // "From BATT_CAPACITY" + up to 8 presets + a value typed in the file
 
         private static WindowMenu? _shared;
 
@@ -49,8 +55,9 @@ namespace QuickData.Plugin
         private readonly ToolStripMenuItem _confirm = new ToolStripMenuItem(ConfirmText);
         private readonly ToolStripMenuItem _extraLoad = new ToolStripMenuItem(ExtraLoadText);
         private readonly ToolStripMenuItem _capacity = new ToolStripMenuItem(CapacityText);
-        private readonly ToolStripMenuItem _battTemp = new ToolStripMenuItem("Battery temperature");
         private readonly ToolStripMenuItem _rounded = new ToolStripMenuItem("Rounded corners");
+        private readonly ToolStripMenuItem _opacity = new ToolStripMenuItem(OpacityText);
+        private readonly ToolStripMenuItem[] _opacityItems = new ToolStripMenuItem[OpacitySteps.Length];
         private readonly ToolStripMenuItem _theme = new ToolStripMenuItem(ThemeText);
         private readonly ToolStripMenuItem[] _themeItems = new ToolStripMenuItem[ThemeSlots];
         private readonly ToolStripMenuItem[] _extraItems = new ToolStripMenuItem[ExtraLoads.Length + 1]; // + a value typed in the file
@@ -62,7 +69,6 @@ namespace QuickData.Plugin
         private WindowMenu()
         {
             _topMost.Click += OnTopMost;
-            _battTemp.Click += OnBattTemp;
             _rounded.Click += OnRounded;
             _confirm.Click += OnConfirm;
             _newPack.DropDownItems.Add(_confirm);
@@ -87,6 +93,13 @@ namespace QuickData.Plugin
                 _theme.DropDownItems.Add(_themeItems[i]);
             }
 
+            for (int i = 0; i < _opacityItems.Length; i++)
+            {
+                _opacityItems[i] = new ToolStripMenuItem(OpacitySteps[i].ToString(CultureInfo.InvariantCulture) + " %" + (OpacitySteps[i] == 100 ? " (solid)" : string.Empty)) { Tag = i };
+                _opacityItems[i].Click += OnOpacity;
+                _opacity.DropDownItems.Add(_opacityItems[i]);
+            }
+
             _strip.Items.Add(_topMost);
             _strip.Items.Add(new ToolStripSeparator());
             _strip.Items.Add(_newPack);
@@ -94,8 +107,8 @@ namespace QuickData.Plugin
             _strip.Items.Add(_extraLoad);
             _strip.Items.Add(_capacity);
             _strip.Items.Add(new ToolStripSeparator());
-            _strip.Items.Add(_battTemp);
             _strip.Items.Add(_theme);
+            _strip.Items.Add(_opacity);
             _strip.Items.Add(_rounded);
         }
 
@@ -141,8 +154,12 @@ namespace QuickData.Plugin
             }
 
             _topMost.Checked = topMost;
-            _battTemp.Checked = form.Options.ShowBatteryTemp;
             _rounded.Checked = form.Options.RoundedCorners;
+            for (int i = 0; i < _opacityItems.Length; i++)
+            {
+                _opacityItems[i].Checked = OpacitySteps[i] == form.Options.BackgroundOpacityPct;
+            }
+
             _newPack.Enabled = newPackAvailable;
             _newPack.Text = newPackAvailable ? NewPackText : NewPackText + " (no data)";
         }
@@ -274,7 +291,6 @@ namespace QuickData.Plugin
         {
             _target = null;
             _topMost.Click -= OnTopMost;
-            _battTemp.Click -= OnBattTemp;
             _rounded.Click -= OnRounded;
             _confirm.Click -= OnConfirm;
             foreach (ToolStripMenuItem item in _extraItems)
@@ -295,20 +311,24 @@ namespace QuickData.Plugin
                 item.Dispose();
             }
 
+            foreach (ToolStripMenuItem item in _opacityItems)
+            {
+                item.Click -= OnOpacity;
+                item.Dispose();
+            }
+
+            _opacity.Dispose();
             _theme.Dispose();
             _extraLoad.Dispose();
             _capacity.Dispose();
             _confirm.Dispose();
             _newPack.Dispose();
-            _battTemp.Dispose();
             _rounded.Dispose();
             _topMost.Dispose();
             _strip.Dispose();
         }
 
         private void OnTopMost(object? sender, EventArgs e) => Target?.TogglePin();
-
-        private void OnBattTemp(object? sender, EventArgs e) => Target?.ToggleBattTemp();
 
         private void OnRounded(object? sender, EventArgs e) => Target?.ToggleRoundedCorners();
 
@@ -319,6 +339,14 @@ namespace QuickData.Plugin
             if (sender is ToolStripMenuItem { Tag: int i })
             {
                 Target?.ChooseExtraLoad(_extraValues[i]);
+            }
+        }
+
+        private void OnOpacity(object? sender, EventArgs e)
+        {
+            if (sender is ToolStripMenuItem { Tag: int i } && i < OpacitySteps.Length)
+            {
+                Target?.ChooseBackgroundOpacity(OpacitySteps[i]);
             }
         }
 

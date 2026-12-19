@@ -16,7 +16,7 @@ out=$(mktemp -d)
 cp "$N" "$out/QuickDataPlugin.dll"; cp "$PV" "$out/QuickDataPlugin.Preview.dll"
 result=$(cd "$out" && HOME="$out" XDG_DATA_HOME="$out/data" timeout 60 $XRUN mono sbs.exe 2>&1 || true)
 fail=0
-for expect in "plugin: Quick Data 2.6.2" "plugin: Quick Data (new) 2.6.2" "menu: Quick Data window | Quick Data window (new)" \
+for expect in "plugin: Quick Data 2.7.0" "plugin: Quick Data (new) 2.7.0" "menu: Quick Data window | Quick Data window (new)" \
               "windows: Quick Data | Quick Data · new" "Quick Data link=Ok Altitude: 42.66 m" "Quick Data · new link=Ok Altitude: 42.66 m" \
               "settings files: settings-new.ini settings.ini" "setters=0 list size=1 windows left=0"; do
   if ! grep -qF -- "$expect" <<< "$result"; then echo "SIDE-BY-SIDE FAIL: missing '$expect'"; fail=1; fi

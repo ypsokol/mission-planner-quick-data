@@ -217,10 +217,6 @@ namespace QuickData.Plugin
 
                 Color softWhite = state.Link != LinkState.Ok ? Theme.InactiveLabel : flight ? Theme.TealUnit : Theme.SlateUnit;
                 DrawSplit(g, f, textArea, layout.ValueFontPx, layout.UnitFontPx, layout.Dpi, softWhite, false);
-                if (f.Id == FieldId.BatteryVoltage)
-                {
-                    DrawTemp(g, layout, row, state.Temp);
-                }
             }
 
             Rectangle batteryTrack = TrackRect(layout.BatteryBar);
@@ -329,7 +325,6 @@ namespace QuickData.Plugin
             }
 
             DrawTitle(g, layout, state.Link, pinned, hover);
-            DrawFooter(g, layout);
 
             using (var border = new Pen(Theme.Border))
             {
@@ -362,8 +357,6 @@ namespace QuickData.Plugin
             }
 
             _brushes.Clear();
-            _tempPen?.Dispose();
-            _tempPen = null;
             _staticKey = null;
         }
 
@@ -376,8 +369,6 @@ namespace QuickData.Plugin
             }
 
             _brushes.Clear();
-            _tempPen?.Dispose();
-            _tempPen = null;
             ClearFonts();
             _static?.Dispose();
             _static = null;

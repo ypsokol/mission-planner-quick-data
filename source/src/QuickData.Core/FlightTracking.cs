@@ -31,7 +31,6 @@ namespace QuickData.Core
         private readonly ManualEtaTracker _eta = new ManualEtaTracker();
         private readonly GpsHealthMonitor _gpsHealth = new GpsHealthMonitor();
         private readonly AccuracyHold _accuracyHold = new AccuracyHold();
-        private readonly BatteryTempTracker _temp = new BatteryTempTracker();
         private double _lastLiveCurrentA = double.NaN; // combined current of the last live sample
         private double _lastFcUsedMah = double.NaN;    // flight controller's count from the last live reading
         private DateTime? _zeroCountSince;             // live link, count exactly 0, since
@@ -65,9 +64,6 @@ namespace QuickData.Core
 
         /// <summary>The last update saw the battery sensor reach its 327 A MAVLink limit.</summary>
         public bool LimitReached { get; private set; }
-
-        /// <summary>A log line when the battery temperature reading just became exactly 0 or changed sign; otherwise null.</summary>
-        public string? TempNote { get; private set; }
 
         /// <summary>The extra-load count is due for its once-a-minute save.</summary>
         public bool SaveDue { get; private set; }
@@ -108,7 +104,6 @@ namespace QuickData.Core
             PackEvent = PackEvent.None;
             LimitReached = false;
             SaveDue = false;
-            TempNote = null;
             GpsAlert gpsAlert = GpsAlert.None;
 
             // The higher of the battery current (stops at 327.67 A over MAVLink) and the ESCs' live total.
@@ -130,15 +125,6 @@ namespace QuickData.Core
                     _zeroCountSince = now;
                 }
                 gpsAlert = _gpsHealth.Update(now, snapshot);
-                if (_options.ShowBatteryTemp)
-                {
-                    _temp.Update(now, snapshot.BatteryTempC);
-                    TempNote = _temp.Note;
-                }
-                else
-                {
-                    _temp.Pause(); // switched off in the menu: nothing shown, nothing logged
-                }
                 _currentAverage.Add(now, currentA);
 
                 // A load the battery sensor does not see (watts): added to Used and to the flying average.
@@ -206,7 +192,7 @@ namespace QuickData.Core
                     : _timeLeft.Value;
                 double eta = link == LinkState.Ok ? _eta.Update(now, snapshot.DistanceToHomeM ?? double.NaN, closing) : double.NaN;
                 snapshot = snapshot.With(currentA, packUsed, capacityMah, _flightCurrent.AverageA, closing, gpsAlert, timeLeft, eta,
-                    link == LinkState.Ok && _limit.Active, rangeKm, _temp.ValueC, _temp.ColdHeld); // one copy per update, as before
+                    link == LinkState.Ok && _limit.Active, rangeKm); // one copy per update, as before
                 (double h, double v) = _accuracyHold.Next(now, snapshot.Gps.HorizontalAccuracyM, snapshot.Gps.SpeedAccuracyMps, _sameAccuracyColour);
                 if (!h.Equals(snapshot.Gps.HorizontalAccuracyM) || !v.Equals(snapshot.Gps.SpeedAccuracyMps))
                 {
@@ -217,7 +203,6 @@ namespace QuickData.Core
             {
                 _lastFcUsedMah = double.NaN;
                 _zeroCountSince = null;
-                _temp.Pause();
                 _gpsHealth.ResetPosition(); // no jump is measured across a link loss
                 _accuracyHold.Reset();
                 _closing.Reset();

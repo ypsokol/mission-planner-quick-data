@@ -166,18 +166,18 @@ namespace QuickData.Plugin.Tests
         }
 
         [Test]
-        public void CapacityMenu_AValueTypedInTheFile_ShownAndTicked_EvenWithSixPresets()
+        public void CapacityMenu_AValueTypedInTheFile_ShownAndTicked_EvenWithEightPresets()
         {
-            _store.Write(QuickDataOptions.KeyCapacity, "125");
+            _store.Write(QuickDataOptions.KeyCapacity, "126");
             double used = 10000;
             using QuickDataForm f = NewForm();
             Run(f, 0.2, ref used, 0, 1, false);
             f.UpdateMenu();
-            Assert.AreEqual("From BATT_CAPACITY (64.0 Ah) | 100.0 Ah | 110.0 Ah | 120.0 Ah | 128.0 Ah | 130.0 Ah | 135.0 Ah | ✓125.0 Ah (settings file)",
+            Assert.AreEqual("From BATT_CAPACITY (64.0 Ah) | 100.0 Ah | 110.0 Ah | 120.0 Ah | 122.0 Ah | 125.0 Ah | 128.0 Ah | 130.0 Ah | 135.0 Ah | ✓126.0 Ah (settings file)",
                 WindowMenu.Shared.CapacityItems);
-            Assert.IsTrue(f.State.Field(FieldId.UsedAh).Value.StartsWith("125.0 / ", StringComparison.Ordinal));
-            WindowMenu.Shared.ClickCapacity(7); // the typed line: choosing it keeps 125
-            Assert.AreEqual("125", _store.Values[QuickDataOptions.KeyCapacity]);
+            Assert.IsTrue(f.State.Field(FieldId.UsedAh).Value.StartsWith("126.0 / ", StringComparison.Ordinal));
+            WindowMenu.Shared.ClickCapacity(9); // the typed line: choosing it keeps 126
+            Assert.AreEqual("126", _store.Values[QuickDataOptions.KeyCapacity]);
         }
 
         [Test]
@@ -187,7 +187,7 @@ namespace QuickData.Plugin.Tests
             using QuickDataForm f = NewForm();
             Run(f, 0.2, ref used, 0, 1, false);
             f.UpdateMenu();
-            Assert.AreEqual("✓From BATT_CAPACITY (64.0 Ah) | 100.0 Ah | 110.0 Ah | 120.0 Ah | 128.0 Ah | 130.0 Ah | 135.0 Ah", WindowMenu.Shared.CapacityItems);
+            Assert.AreEqual("✓From BATT_CAPACITY (64.0 Ah) | 100.0 Ah | 110.0 Ah | 120.0 Ah | 122.0 Ah | 125.0 Ah | 128.0 Ah | 130.0 Ah | 135.0 Ah", WindowMenu.Shared.CapacityItems);
             Assert.IsTrue(f.State.Field(FieldId.UsedAh).Value.StartsWith("64.0 / ", StringComparison.Ordinal));
 
             WindowMenu.Shared.ClickCapacity(3); // 120 Ah
@@ -196,7 +196,7 @@ namespace QuickData.Plugin.Tests
             Assert.AreEqual("82.19", f.State.Field(FieldId.RemainingPercent).Value, "100 − 21.375 ÷ 120");
             Assert.AreEqual("120", _store.Values[QuickDataOptions.KeyCapacity]);
             f.UpdateMenu();
-            Assert.AreEqual("From BATT_CAPACITY (64.0 Ah) | 100.0 Ah | 110.0 Ah | ✓120.0 Ah | 128.0 Ah | 130.0 Ah | 135.0 Ah", WindowMenu.Shared.CapacityItems);
+            Assert.AreEqual("From BATT_CAPACITY (64.0 Ah) | 100.0 Ah | 110.0 Ah | ✓120.0 Ah | 122.0 Ah | 125.0 Ah | 128.0 Ah | 130.0 Ah | 135.0 Ah", WindowMenu.Shared.CapacityItems);
 
             WindowMenu.Shared.ClickCapacity(0); // back to the parameter
             Run(f, 0.2, ref used, 0, 1, false);

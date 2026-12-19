@@ -87,7 +87,7 @@ namespace QuickData.Plugin.Tests
                 Assert.IsTrue(Contrast(Color.White, p.Navy) >= 4.5, p.Name + " battery values");
                 Assert.IsTrue(Contrast(Color.White, p.GpsGood) >= 4.5, p.Name + " GPS 3D strip");
                 Assert.IsTrue(Contrast(p.HealthCalmText, p.HealthCalm) >= 4.5, p.Name + " GPS health line");
-                foreach (Color status in new[] { p.Green, p.Yellow, p.Red, p.Cold })
+                foreach (Color status in new[] { p.Green, p.Yellow, p.Red })
                 {
                     Assert.IsTrue(Contrast(status, p.Slate) >= 4.5, p.Name + " status colour on the power card");
                     Assert.IsTrue(Contrast(status, p.Navy) >= 4.5, p.Name + " status colour on the battery card");
@@ -181,40 +181,6 @@ namespace QuickData.Plugin.Tests
         }
 
         [Test]
-        public void Temperature_IsDrawnInTheBattRow_AndNothingIsDrawnWithoutIt()
-        {
-            TelemetrySnapshot Snap(double t, bool held = false) => new TelemetrySnapshot(true, TimeSpan.FromMilliseconds(100), 10, 1, 100, 49, 20, "RTL", "SYSID 1", 0, batteryTempC: t, tempColdHeld: held);
-            Box row = new WindowLayout(WindowLayout.BaseWidth, WindowLayout.BaseHeight, 1f).Row(FieldId.BatteryVoltage);
-            var left = new Rectangle((int)row.X + 6, (int)row.Y, (int)(row.Width * 0.4f), (int)row.Height);
-
-            int Ink(ViewState s, Color c)
-            {
-                using Bitmap b = RendererTests.Render(s);
-                int n = 0;
-                for (int y = left.Top; y < left.Bottom; y++)
-                {
-                    for (int x = left.Left; x < left.Right; x++)
-                    {
-                        Color p = b.GetPixel(x, y);
-                        if (Math.Abs(p.R - c.R) < 30 && Math.Abs(p.G - c.G) < 30 && Math.Abs(p.B - c.B) < 30)
-                        {
-                            n++;
-                        }
-                    }
-                }
-
-                return n;
-            }
-
-            Assert.AreEqual(0, Ink(Presenter.Build(Snap(double.NaN)), Theme.SlateUnit), "no sensor: nothing drawn");
-            Assert.IsTrue(Ink(Presenter.Build(Snap(24)), Theme.SlateUnit) > 20, "normal temperature in the soft white");
-            Assert.IsTrue(Ink(Presenter.Build(Snap(-7)), Theme.Cold) > 20, "cold in the cold colour");
-            Assert.IsTrue(Ink(Presenter.Build(Snap(0, held: true)), Theme.Cold) > 20, "held zero in the cold colour");
-            Assert.IsTrue(Ink(Presenter.Build(Snap(52)), Theme.Yellow) > 20, "warm in yellow");
-            Assert.IsTrue(Ink(Presenter.Build(Snap(63)), Theme.Red) > 20, "hot in red");
-        }
-
-        [Test]
         public void SwitchItems_FollowTheSettings_AndAClickWritesOnlyItsKey()
         {
             var store = new MemoryStore();
@@ -222,22 +188,17 @@ namespace QuickData.Plugin.Tests
             using var f = new QuickDataForm(source, store, null, () => new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc));
             f.UpdateMenu();
             ToolStripMenuItem Item(string text) => f.WindowMenu.Items.OfType<ToolStripMenuItem>().Single(i => i.Text == text);
-            Assert.IsTrue(Item("Battery temperature").Checked, "on by default");
             Assert.IsFalse(Item("Rounded corners").Checked, "off by default");
             Assert.IsNull(f.Region);
 
             int before = store.Values.Count;
             Item("Rounded corners").PerformClick();
             Assert.AreEqual("true", store.Values[QuickDataOptions.KeyRoundedCorners]);
-            Assert.IsFalse(store.Values.ContainsKey(QuickDataOptions.KeyBattTemp));
             Assert.IsTrue(store.Values.Count <= before + 1 + 1);
             Assert.IsNotNull(f.Region, "the window has a shape");
             Assert.IsTrue(f.Renderer.Rounded);
 
-            Item("Battery temperature").PerformClick();
-            Assert.AreEqual("false", store.Values[QuickDataOptions.KeyBattTemp]);
             f.UpdateMenu();
-            Assert.IsFalse(Item("Battery temperature").Checked);
             Assert.IsTrue(Item("Rounded corners").Checked);
 
             Item("Rounded corners").PerformClick();

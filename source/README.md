@@ -1,7 +1,7 @@
 # QuickData — floating telemetry window for Mission Planner
 
 A small, dark, always-on-top window with the numbers a pilot needs, read-only: the plugin shows
-data and changes nothing in Mission Planner or on the vehicle. Version 2.6.2.
+data and changes nothing in Mission Planner or on the vehicle. Version 2.7.0.
 
 ![states](docs/states.png)
 
@@ -16,7 +16,6 @@ From top to bottom (134 px wide at 100 % Windows scaling; values 18 px, labels 9
 | Vertical speed | `cs.climbrate` | `↑ 3.10 m/s` climbing, `↓ 2.35 m/s` descending |
 | Distance | `cs.DistToHome` | `5364.13 m`; grey without a 3D fix or with an impossible position |
 | Batt | `cs.battery_voltage` | `49.30 V`: yellow below 49.0, red below 47.9 |
-| Battery temperature | `cs.battery_temp` | `24°` with a battery-and-thermometer icon at the left of the Batt row: light blue below 10 °C (a snowflake icon replaces the battery), yellow above 45, red above 60; `≤0°` when a 0 is held (see below); nothing without a sensor |
 | Current | higher of `cs.current` and the ESC total (`esc1_curr`…`esc16_curr`) | `181.04 A`: yellow from 250, red from 280 (3 s average); yellow **OVER 327 A** tag while the battery sensor is at its limit |
 | Battery | 100 − Used ÷ capacity (`BATT_CAPACITY` or the ⋯ menu choice) | `66.60 %` and a bar: yellow below 30 %, red below 20 % |
 | Used | capacity / used, Ah | `128.0 / 21.375` (capacity 1 decimal, used 3) |
@@ -35,12 +34,6 @@ supply shows `--` without affecting the others.
 
 ### Battery
 
-* **Temperature.** Some battery monitors report exactly 0 when the pack is colder than they can
-  measure, and Mission Planner also shows 0 when there is no sensor at all. A 0 that stays for 3 s
-  shows as `≤0°` with the snowflake (a shorter 0 shows `0°`). On a copter without a sensor, untick
-  **⋯ → Battery temperature** (`QuickData_BattTemp`, default on) and nothing is shown or logged. Each time the reading becomes exactly 0 or changes sign,
-  one line with the raw value goes to the log, to find out where the 0 comes from. Not verified on a
-  real vehicle.
 * **Current over 327 A.** MAVLink carries the battery current as a 16-bit count of 10 mA, so it
   stops at 327.67 A (Mission Planner's own display too). Each ESC reports up to 655 A, so the
   window shows the higher of the battery current and the ESCs' total. A non-zero ESC total that
@@ -65,7 +58,7 @@ supply shows `--` without affecting the others.
 * **Capacity** is `BATT_CAPACITY` from the parameter list Mission Planner already holds (nothing is
   requested from the vehicle; looked up on a background thread at link-up, then at most every
   10 s). It is the only parameter read. **⋯ → Capacity** can use a preset instead (default 100, 110,
-  120, 128, 130, 135 Ah; list in `QuickData_CapacityPresetsAh`). That changes only
+  120, 122, 125, 128, 130, 135 Ah; list in `QuickData_CapacityPresetsAh`). That changes only
   the plugin's Battery %, Used, Time left and Range; the copter parameter is never written.
 
 ### Time left and Manual ETA
@@ -124,12 +117,12 @@ queries the link.
 1. Close Mission Planner.
 2. **Unblock the download first.** Windows marks files from a downloaded zip as blocked, and
    Mission Planner then skips the DLL *silently*. In File Explorer right-click
-   `QuickData-2.6.2.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
+   `QuickData-2.7.0.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
 3. Copy `plugin\QuickDataPlugin.dll` **directly** into
    `C:\Program Files (x86)\Mission Planner\plugins\` (not a subfolder, not the main folder).
 4. If you extracted before unblocking, unblock the copied DLL instead (PowerShell as administrator):
    `Unblock-File "C:\Program Files (x86)\Mission Planner\plugins\QuickDataPlugin.dll"`.
-5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.6.2*.
+5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.7.0*.
 
 **Updating:** replace the DLL the same way. The window opens where you left it.
 
@@ -151,7 +144,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
 |---|---|
 | Nothing | DLL still blocked, or not directly in `plugins` |
 | `Plugin Load ...QuickDataPlugin.dll` but no `QuickData: loaded` | Failed to start: the lines below give the reason |
-| `QuickData: loaded v2.6.2 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
+| `QuickData: loaded v2.7.0 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
 
 ## Use
 
@@ -165,8 +158,16 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
   start; Mission Planner closing (or Windows shutting down) does not count as closing it.
 * The window cannot be maximized: a double-click on the top bar does nothing, dragging to the top
   screen edge does not snap it full screen.
-* Top bar: link dot, **⋯** (menu: Always on top, New pack…, Extra load, Capacity, Battery temperature, Theme, Rounded corners), **pin** (always on top), **✕** (close).
+* Top row: link dot, **⋯** (menu: Always on top, New pack…, Extra load, Capacity, Theme, Background opacity, Rounded corners), **pin** (always on top), **✕** (close).
+  There is no bar or divider line: the dot, the three icons and the footer texts sit on the window background, 11 px from the edge; an icon gets a tile only while the mouse is on it.
   The menu also opens with a right-click where Windows allows it.
+* **⋯ → Background opacity ▸** 100 % (solid, default), 80, 60, 40, 20, 0 % (`QuickData_BackgroundOpacityPct`). Only the
+  window background fades: the cards, their text and the icons stay solid. Below 100 % the window is a Windows
+  "layered window" (six calls in `user32`/`gdi32`, drawing this window only; the audit allows exactly these). The footer
+  texts and the link dot sit directly on the background, so at a low opacity their edges keep a thin rim of the
+  background colour. At 0 % the background is not quite clear (1/255), so the window can still be dragged and the menu
+  opened. The drop shadow is off while it is see-through. If Windows refuses the picture, the window turns solid again
+  and a line goes to the log; the choice stays saved.
 * **⋯ → Rounded corners** (`QuickData_RoundedCorners`, default off): 8 px corners made with a window
   shape, so the corner edge is pixel-stepped, not smooth.
 * **⋯ → Theme ▸** Improved (default), Graphite, Night ops, High contrast, Ocean, Warm sand. The window
@@ -205,8 +206,8 @@ enter are kept.
 | `QuickData_GpsSpeedAccWarnMps`, `QuickData_GpsSpeedAccCriticalMps` | 0.5, 1.0 | GPS speed error, m/s |
 | `QuickData_ExtraLoadW` | 50 | load the battery sensor does not see, watts (0 = off, up to 2000); also ⋯ → Extra load |
 | `QuickData_CapacityAh` | 0 | 0 = `BATT_CAPACITY`, else Ah used by the plugin's maths (up to 2000); also ⋯ → Capacity |
-| `QuickData_CapacityPresetsAh` | 100,110,120,128,130,135 | the Capacity menu's presets, Ah, comma-separated, up to 6 |
-| `QuickData_BattTemp` | true | show the battery temperature (⋯ → Battery temperature) |
+| `QuickData_CapacityPresetsAh` | 100,110,120,122,125,128,130,135 | the Capacity menu's presets, Ah, comma-separated, up to 8 |
+| `QuickData_BackgroundOpacityPct` | 100 | opacity of the window background, 0–100 (⋯ → Background opacity) |
 | `QuickData_RoundedCorners` | false | rounded window corners (⋯ → Rounded corners) |
 | `QuickData_Theme` | Improved | theme name from the ⋯ → Theme menu (an unknown name uses the default) |
 | `QuickData_StaleSeconds` | 3 | 0.5–60 |
@@ -261,7 +262,6 @@ src/QuickData.Core       pure logic, no Mission Planner or WinForms, unit-tested
   TelemetryPresenter       snapshot → texts and colours, link state, thresholds
   BatteryPackTracker       pack share of the used count, swap and reboot detection
   BatteryLimits            327 A sensor-limit watch, extra-load counter
-  BatteryTemp              battery temperature: a held 0 means "0 or colder"
   EscCurrent               live ESC total (frozen totals ignored)
   Countdown                Time left / Manual ETA / Range smoothing (clock or odometer)
   Range                    energy per km (this flight), km to the reserve
@@ -272,8 +272,9 @@ src/QuickData.Core       pure logic, no Mission Planner or WinForms, unit-tested
   PerfMonitor, Invalidation  self-measurement, which parts to repaint
 src/QuickData.Plugin     (Core compiled in → one DLL)
   QuickDataPlugin          menu item, lifecycle; Exit() marshalled to the UI thread
-  QuickDataForm            borderless window, timer, guarded tick / paint / mouse
-  QuickDataRenderer        drawing, cached static layer, font cache (.Temp: BATT-row temperature)
+  QuickDataForm            borderless window, timer, guarded tick / paint / mouse (.Layered: see-through background)
+  LayeredSurface           the picture of a see-through window and its six Win32 calls
+  QuickDataRenderer        drawing, cached static layer, font cache
   Palette, Themes/         colour themes: one class each, listed in Palettes.cs; Theme reads the current one
 docs/DESIGN.md           design rules for all the owner's plugin windows: colours, themes (copy-ready), layout, icons
   WindowMenu               ⋯ / right-click menu
@@ -340,6 +341,7 @@ touched. See [TESTING.md](TESTING.md).
 
 | Version | Change |
 |---|---|
+| 2.7.0 | Battery temperature removed (display, menu, setting, log line). ⋯ → Background opacity (100, 80, 60, 40, 20, 0 %; only the background fades). Capacity presets 122 and 125 Ah added (default list of 8). Header and footer redesigned: no bar, no divider lines, bare icons, content 11 px from the edge |
 | 2.6.2 | A window that fails to open no longer blocks opening it again until Mission Planner restarts |
 | 2.6.1 | ⋯ → Battery temperature switch (default on); a 0 from the start now shows `0°`, then `≤0°` after 3 s. ⋯ → Rounded corners (off by default) |
 | 2.6.0 | Colour themes: ⋯ → Theme (Improved, Graphite, Night ops, High contrast, Ocean, Warm sand), one class per theme. The default Improved theme has one navy card family, deeper teal, brighter labels and a deeper GPS green. Battery temperature in the Batt row (icon and value, snowflake when cold, `≤0°` for a held 0) |

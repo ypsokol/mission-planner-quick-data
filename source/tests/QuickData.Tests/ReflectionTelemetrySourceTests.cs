@@ -55,7 +55,6 @@ namespace QuickData.Tests.Fakes
         public double battery_usedmah { get; set; } = 12345;
         public bool armed { get; set; }
         public float gpsstatus { get; set; } = 3;
-        public float battery_temp { get; set; } = -3.5f;
         // ESC telemetry: four ESCs, one idle; esc5..esc16 absent (older builds have fewer)
         public float esc1_curr { get; set; } = 100.5f;
         public float esc2_curr { get; set; } = 99.5f;
@@ -409,7 +408,6 @@ namespace QuickData.Tests
             Assert.AreEqual(64000, s.CapacityMah, 1e-9);
             Assert.AreEqual(false, s.Armed);
             Assert.AreEqual(3, s.GpsFix, 1e-9);
-            Assert.AreEqual(-3.5, s.BatteryTempC, 1e-6, "battery temperature, minus sign kept");
         }
 
         [Test]
@@ -929,7 +927,7 @@ namespace QuickData.Tests
             {
                 "comPort", "MAVlist", "sysidcurrent", "compidcurrent", "sysid", "compid", "cs", "lastvalidpacket",
                 "alt", "groundspeed", "climbrate", "DistToHome", "battery_voltage", "current", "mode", "lat", "lng",
-                "battery_usedmah", "armed", "gpsstatus", "battery_temp",
+                "battery_usedmah", "armed", "gpsstatus",
                 "gpsh_acc", "gpsvel_acc", "sensors_health", "sensors_enabled", "sensors_present", "seen", "messages",
                 "esc1_curr", "esc2_curr", "esc3_curr", "esc4_curr", "esc5_curr", "esc6_curr", "esc7_curr", "esc8_curr", "esc9_curr", "esc10_curr", "esc11_curr", "esc12_curr", "esc13_curr", "esc14_curr", "esc15_curr", "esc16_curr",
                 "multiplieralt", "multiplierdist", "multiplierspeed",

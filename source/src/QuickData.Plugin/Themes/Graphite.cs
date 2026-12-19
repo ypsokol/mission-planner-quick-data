@@ -7,7 +7,6 @@ namespace QuickData.Plugin
         {
             Background = Rgb(0x17181B);
             Border = Rgb(0x2E3036);
-            ChromeLine = Rgb(0x222428);
             TealTop = Rgb(0x3C6A8C);
             TealBottom = Rgb(0x2F5675);
             Slate = Rgb(0x26282D);

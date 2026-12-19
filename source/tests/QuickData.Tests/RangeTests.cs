@@ -174,10 +174,10 @@ namespace QuickData.Tests
     [TestFixture]
     public class MenuSettingsOptionsTests
     {
-        [TestCase(null, "100|110|120|128|130|135")]
+        [TestCase(null, "100|110|120|122|125|128|130|135")]
         [TestCase("120,128", "120|128")]
         [TestCase(" 100 , abc, 0, 3000, 100, 64.5", "100|64.5")]
-        [TestCase("1,2,3,4,5,6,7,8", "1|2|3|4|5|6")]
+        [TestCase("1,2,3,4,5,6,7,8,9,10", "1|2|3|4|5|6|7|8")]
         public void CapacityPresets_Validated(string? text, string expected)
         {
             var store = new MemoryStore();

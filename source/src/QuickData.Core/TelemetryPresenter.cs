@@ -93,7 +93,7 @@ namespace QuickData.Core
                 : string.Format(CultureInfo.InvariantCulture, "{0} Hz", _options.RefreshHz);
 
             return new ViewState(Fields(s, currentForColour, live), link, PortText(s), right, BarsFor(s, live),
-                Tone.Normal, live && s.CurrentAtLimit, Temperature(s, live));
+                Tone.Normal, live && s.CurrentAtLimit);
         }
 
         /// <summary>
@@ -130,7 +130,7 @@ namespace QuickData.Core
                 throw new ArgumentNullException(nameof(last));
             }
 
-            return new ViewState(Fields(last, null, false), link, PortText(last), NoDataText(sinceLastPacket), BarsFor(last, false), temp: Temperature(last, false));
+            return new ViewState(Fields(last, null, false), link, PortText(last), NoDataText(sinceLastPacket), BarsFor(last, false));
         }
 
         /// <summary>"No data 12 s", "No data 5 min" or "No data 3 h".</summary>

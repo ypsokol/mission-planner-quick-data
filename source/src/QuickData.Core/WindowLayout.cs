@@ -207,7 +207,7 @@ namespace QuickData.Core
             float btn = 18f * d;
             float btnH = 16f * d;
             float btnY = (title - btnH) / 2f;
-            CloseButton = new Box(Width - (2f * d) - btn, btnY, btn, btnH);
+            CloseButton = new Box(Width - (6f * d) - btn, btnY, btn, btnH);
             PinButton = new Box(CloseButton.X - btn, btnY, btn, btnH);
             MenuButton = new Box(PinButton.X - btn, btnY, btn, btnH);
             ResizeBorder = Math.Max(4f, 5f * d);
@@ -301,7 +301,7 @@ namespace QuickData.Core
         /// <summary>Footer font size in pixels.</summary>
         public float FooterFontPx => 9.5f * Dpi;
         /// <summary>Horizontal text padding inside the title bar and footer.</summary>
-        public float ChromePadX => 6f * Dpi;
+        public float ChromePadX => 11f * Dpi;
         /// <summary>Diameter of the link-status dot in the title bar.</summary>
         public float StatusDot => 6f * Dpi;
         /// <summary>Horizontal text padding inside a card.</summary>

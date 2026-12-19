@@ -13,14 +13,12 @@ namespace QuickData.Plugin
         /// <summary>Name shown in the menu and saved in the settings file.</summary>
         public string Name { get; }
 
-        // Window and title bar.
+        // Window, title row and footer.
         public Color Background { get; protected set; }
-        public Color ChromeLine { get; protected set; } = Rgb(0x27292F);
         public Color Border { get; protected set; } = Rgb(0x33363F);
         public Color TitleText { get; protected set; } = Rgb(0xE6E8EC);
         public Color FooterText { get; protected set; } = Rgb(0x7D828D);
         public Color ButtonIcon { get; protected set; } = Rgb(0xA3A8B3);
-        public Color ButtonBack { get; protected set; } = Rgb(0x272930);
         public Color ButtonHover { get; protected set; } = Rgb(0x383B45);
         public Color CloseHover { get; protected set; } = Rgb(0xC42B1C);
 
@@ -44,15 +42,13 @@ namespace QuickData.Plugin
         public Color HealthCalmText { get; protected set; } = Rgb(0xD5D9E0);
         public Color ThresholdMark { get; protected set; } = Color.FromArgb(0x5A, 0xFF, 0xFF, 0xFF);
 
-        // Values and status. Cold is the temperature colour of a cold pack; Blue and Violet are
-        // mode-only text tones.
+        // Values and status. Blue and Violet are mode-only text tones.
         public Color Value { get; protected set; } = Color.White;
         public Color Green { get; protected set; } = Rgb(0x8BD45B);
         public Color Yellow { get; protected set; } = Rgb(0xF5C542);
         public Color Red { get; protected set; } = Rgb(0xFF6B6B);
         public Color Blue { get; protected set; } = Rgb(0x2F7CE8);
         public Color Violet { get; protected set; } = Rgb(0xA891FF);
-        public Color Cold { get; protected set; } = Rgb(0x7DB8FF);
 
         // Mode cards. Mode colours never repeat a status colour (green, yellow, red stay for values).
         public Color ModeAuto { get; protected set; } = Rgb(0x8A5A2B);
@@ -69,7 +65,6 @@ namespace QuickData.Plugin
         public Color InactiveLabel { get; protected set; } = Rgb(0x646973);
 
         // Derived from the base colours by Seal() unless a theme sets them itself.
-        public Color Chrome { get; protected set; }
         public Color Teal { get; protected set; }
         public Color TealLabel { get; protected set; }
         public Color TealUnit { get; protected set; }
@@ -91,7 +86,6 @@ namespace QuickData.Plugin
         /// <summary>Fills every colour the theme left unset from the base colours. Runs once, from <see cref="Palettes"/>.</summary>
         internal void Seal()
         {
-            Fill(c => Chrome = c, Chrome, Background);
             Color teal = Theme.Blend(TealTop, TealBottom, 0.5);
             Fill(c => Teal = c, Teal, teal);
             Fill(c => TealLabel = c, TealLabel, Theme.Blend(Color.White, Teal, LabelAlpha));

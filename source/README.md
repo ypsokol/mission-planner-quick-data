@@ -1,7 +1,7 @@
 # QuickData — floating telemetry window for Mission Planner
 
 A small, dark, always-on-top window with the numbers a pilot needs, read-only: the plugin shows
-data and changes nothing in Mission Planner or on the vehicle. Version 2.6.1.
+data and changes nothing in Mission Planner or on the vehicle. Version 2.6.2.
 
 ![states](docs/states.png)
 
@@ -124,12 +124,12 @@ queries the link.
 1. Close Mission Planner.
 2. **Unblock the download first.** Windows marks files from a downloaded zip as blocked, and
    Mission Planner then skips the DLL *silently*. In File Explorer right-click
-   `QuickData-2.6.1.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
+   `QuickData-2.6.2.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
 3. Copy `plugin\QuickDataPlugin.dll` **directly** into
    `C:\Program Files (x86)\Mission Planner\plugins\` (not a subfolder, not the main folder).
 4. If you extracted before unblocking, unblock the copied DLL instead (PowerShell as administrator):
    `Unblock-File "C:\Program Files (x86)\Mission Planner\plugins\QuickDataPlugin.dll"`.
-5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.6.1*.
+5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.6.2*.
 
 **Updating:** replace the DLL the same way. The window opens where you left it.
 
@@ -151,7 +151,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
 |---|---|
 | Nothing | DLL still blocked, or not directly in `plugins` |
 | `Plugin Load ...QuickDataPlugin.dll` but no `QuickData: loaded` | Failed to start: the lines below give the reason |
-| `QuickData: loaded v2.6.1 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
+| `QuickData: loaded v2.6.2 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
 
 ## Use
 
@@ -340,6 +340,7 @@ touched. See [TESTING.md](TESTING.md).
 
 | Version | Change |
 |---|---|
+| 2.6.2 | A window that fails to open no longer blocks opening it again until Mission Planner restarts |
 | 2.6.1 | ⋯ → Battery temperature switch (default on); a 0 from the start now shows `0°`, then `≤0°` after 3 s. ⋯ → Rounded corners (off by default) |
 | 2.6.0 | Colour themes: ⋯ → Theme (Improved, Graphite, Night ops, High contrast, Ocean, Warm sand), one class per theme. The default Improved theme has one navy card family, deeper teal, brighter labels and a deeper GPS green. Battery temperature in the Batt row (icon and value, snowflake when cold, `≤0°` for a held 0) |
 | 2.5.23 | Fix: a settings file that cannot be read when the window opens (locked by another program) is no longer overwritten with defaults; it is kept as it is. Internally the code is split by job, with style checks in the build; nothing changes on screen |

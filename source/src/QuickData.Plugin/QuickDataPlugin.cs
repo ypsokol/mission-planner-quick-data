@@ -143,7 +143,17 @@ namespace QuickData.Plugin
             // Deliberately NOT owned by Mission Planner's main window: an owned window that is
             // un-pinned (made non-topmost) also makes its owner non-topmost (documented Win32
             // behaviour), and ownership adds it to MainV2.OwnedForms. Unowned, it affects nothing.
-            form.Show();
+            try
+            {
+                form.Show();
+            }
+            catch
+            {
+                // A window that failed to show must not block opening another one (the caller logs it).
+                _form = null;
+                form.Dispose();
+                throw;
+            }
         }
 
         /// <summary>

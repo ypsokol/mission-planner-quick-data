@@ -2,7 +2,7 @@
 
 Mission Planner plugin (ArduPilot, Windows, .NET Framework 4.7.2, WinForms): a borderless floating
 window with live telemetry. Pilot-facing; the pilot reviews every design. Version in
-`Directory.Build.props`. Last released: 2.5.22.
+`Directory.Build.props`. Last released: 2.6.2 (audit fix: a failed Show() clears the open window).
 
 ## Hard rules (from the owner, always in force)
 

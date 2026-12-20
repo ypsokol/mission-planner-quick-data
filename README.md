@@ -1,7 +1,7 @@
 # QuickData — floating telemetry window for Mission Planner
 
 A small, dark, always-on-top window with the numbers a pilot needs, read-only: the plugin shows
-data and changes nothing in Mission Planner or on the vehicle. Version 2.7.0.
+data and changes nothing in Mission Planner or on the vehicle. Version 2.7.1.
 
 ![states](docs/states.png)
 
@@ -121,7 +121,7 @@ queries the link.
    the DLL *silently*. Right-click it → **Properties** → tick **Unblock** → **OK**, or in PowerShell
    as administrator:
    `Unblock-File "C:\Program Files (x86)\Mission Planner\plugins\QuickDataPlugin.dll"`.
-4. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.7.0*.
+4. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.7.1*.
 
 **Updating:** replace the DLL the same way. The window opens where you left it.
 
@@ -143,7 +143,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
 |---|---|
 | Nothing | DLL still blocked, or not directly in `plugins` |
 | `Plugin Load ...QuickDataPlugin.dll` but no `QuickData: loaded` | Failed to start: the lines below give the reason |
-| `QuickData: loaded v2.7.0 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
+| `QuickData: loaded v2.7.1 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
 
 ## Use
 
@@ -340,6 +340,7 @@ touched. See [TESTING.md](TESTING.md).
 
 | Version | Change |
 |---|---|
+| 2.7.1 | No code change. Repository flattened (`source/` contents at the root, no `plugin/` folder, no zip packaging); install text and docs updated; `.gitignore` extended |
 | 2.7.0 | Battery temperature removed (display, menu, setting, log line). ⋯ → Background opacity (100, 80, 60, 40, 20, 0 %; only the background fades). Capacity presets 122 and 125 Ah added (default list of 8). Header and footer redesigned: no bar, no divider lines, bare icons, content 11 px from the edge |
 | 2.6.2 | A window that fails to open no longer blocks opening it again until Mission Planner restarts |
 | 2.6.1 | ⋯ → Battery temperature switch (default on); a 0 from the start now shows `0°`, then `≤0°` after 3 s. ⋯ → Rounded corners (off by default) |

@@ -1,7 +1,7 @@
 # QuickData — floating telemetry window for Mission Planner
 
 A small, dark, always-on-top window with the numbers a pilot needs, read-only: the plugin shows
-data and changes nothing in Mission Planner or on the vehicle. Version 2.5.23.
+data and changes nothing in Mission Planner or on the vehicle. Version 2.7.0.
 
 ![states](docs/states.png)
 
@@ -58,7 +58,7 @@ supply shows `--` without affecting the others.
 * **Capacity** is `BATT_CAPACITY` from the parameter list Mission Planner already holds (nothing is
   requested from the vehicle; looked up on a background thread at link-up, then at most every
   10 s). It is the only parameter read. **⋯ → Capacity** can use a preset instead (default 100, 110,
-  120, 128, 130, 135 Ah; list in `QuickData_CapacityPresetsAh`). That changes only
+  120, 122, 125, 128, 130, 135 Ah; list in `QuickData_CapacityPresetsAh`). That changes only
   the plugin's Battery %, Used, Time left and Range; the copter parameter is never written.
 
 ### Time left and Manual ETA
@@ -115,20 +115,19 @@ queries the link.
 ## Install
 
 1. Close Mission Planner.
-2. **Unblock the download first.** Windows marks files from a downloaded zip as blocked, and
-   Mission Planner then skips the DLL *silently*. In File Explorer right-click
-   `QuickData-2.5.23.zip` → **Properties** → tick **Unblock** → **OK**, then extract it.
-3. Copy `plugin\QuickDataPlugin.dll` **directly** into
+2. Copy `QuickDataPlugin.dll` **directly** into
    `C:\Program Files (x86)\Mission Planner\plugins\` (not a subfolder, not the main folder).
-4. If you extracted before unblocking, unblock the copied DLL instead (PowerShell as administrator):
+3. **Unblock the DLL.** Windows marks downloaded files as blocked, and Mission Planner then skips
+   the DLL *silently*. Right-click it → **Properties** → tick **Unblock** → **OK**, or in PowerShell
+   as administrator:
    `Unblock-File "C:\Program Files (x86)\Mission Planner\plugins\QuickDataPlugin.dll"`.
-5. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.5.23*.
+4. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.7.0*.
 
 **Updating:** replace the DLL the same way. The window opens where you left it.
 
 ### Trying a new version next to the old one
 
-`plugin-side-by-side\QuickDataPlugin.Preview.dll` is the same version built under other names, so
+`QuickDataPlugin.Preview.dll` is the same version built under other names, so
 it can sit **next to** your `QuickDataPlugin.dll`: Ctrl+P lists *Quick Data* and *Quick Data (new)*,
 and the Flight Data map menu has *Quick Data window* and *Quick Data window (new)*. The two share
 nothing: own window, own settings file (`settings-new.ini`, copied once from `settings.ini` on its
@@ -144,7 +143,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
 |---|---|
 | Nothing | DLL still blocked, or not directly in `plugins` |
 | `Plugin Load ...QuickDataPlugin.dll` but no `QuickData: loaded` | Failed to start: the lines below give the reason |
-| `QuickData: loaded v2.5.23 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
+| `QuickData: loaded v2.7.0 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
 
 ## Use
 
@@ -158,8 +157,23 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
   start; Mission Planner closing (or Windows shutting down) does not count as closing it.
 * The window cannot be maximized: a double-click on the top bar does nothing, dragging to the top
   screen edge does not snap it full screen.
-* Top bar: link dot, **⋯** (menu: Always on top, Extra load, Capacity, New pack…), **pin** (always on top), **✕** (close).
+* Top row: link dot, **⋯** (menu: Always on top, New pack…, Extra load, Capacity, Theme, Background opacity, Rounded corners), **pin** (always on top), **✕** (close).
+  There is no bar or divider line: the dot, the three icons and the footer texts sit on the window background, 11 px from the edge; an icon gets a tile only while the mouse is on it.
   The menu also opens with a right-click where Windows allows it.
+* **⋯ → Background opacity ▸** 100 % (solid, default), 80, 60, 40, 20, 0 % (`QuickData_BackgroundOpacityPct`). Only the
+  window background fades: the cards, their text and the icons stay solid. Below 100 % the window is a Windows
+  "layered window" (six calls in `user32`/`gdi32`, drawing this window only; the audit allows exactly these). The footer
+  texts and the link dot sit directly on the background, so at a low opacity their edges keep a thin rim of the
+  background colour. At 0 % the background is not quite clear (1/255), so the window can still be dragged and the menu
+  opened. The drop shadow is off while it is see-through. If Windows refuses the picture, the window turns solid again
+  and a line goes to the log; the choice stays saved.
+* **⋯ → Rounded corners** (`QuickData_RoundedCorners`, default off): 8 px corners made with a window
+  shape, so the corner edge is pixel-stepped, not smooth.
+* **⋯ → Theme ▸** Improved (default), Graphite, Night ops, High contrast, Ocean, Warm sand. The window
+  repaints at once and the choice is remembered (`QuickData_Theme`). Green / yellow / red keep their
+  meaning in every theme and mode colours never repeat them. A theme is one small class in
+  `src/QuickData.Plugin/Themes/` plus one line in `Palettes.cs`; a test checks every theme for
+  readable labels and distinct mode colours.
 * **⋯ → Extra load ▸** Off, 20, 30, 50, 60, 100 W; **⋯ → Capacity ▸** From BATT_CAPACITY (shows the
   value) or a preset. The tick shows the current choice; a value typed in the settings file shows
   as an extra ticked line. A choice is saved at once and changes only the plugin's maths.
@@ -191,7 +205,10 @@ enter are kept.
 | `QuickData_GpsSpeedAccWarnMps`, `QuickData_GpsSpeedAccCriticalMps` | 0.5, 1.0 | GPS speed error, m/s |
 | `QuickData_ExtraLoadW` | 50 | load the battery sensor does not see, watts (0 = off, up to 2000); also ⋯ → Extra load |
 | `QuickData_CapacityAh` | 0 | 0 = `BATT_CAPACITY`, else Ah used by the plugin's maths (up to 2000); also ⋯ → Capacity |
-| `QuickData_CapacityPresetsAh` | 100,110,120,128,130,135 | the Capacity menu's presets, Ah, comma-separated, up to 6 |
+| `QuickData_CapacityPresetsAh` | 100,110,120,122,125,128,130,135 | the Capacity menu's presets, Ah, comma-separated, up to 8 |
+| `QuickData_BackgroundOpacityPct` | 100 | opacity of the window background, 0–100 (⋯ → Background opacity) |
+| `QuickData_RoundedCorners` | false | rounded window corners (⋯ → Rounded corners) |
+| `QuickData_Theme` | Improved | theme name from the ⋯ → Theme menu (an unknown name uses the default) |
 | `QuickData_StaleSeconds` | 3 | 0.5–60 |
 | `QuickData_RefreshHz` | 10 | 1–20 |
 | `QuickData_TopMost` | true | true / false |
@@ -254,8 +271,11 @@ src/QuickData.Core       pure logic, no Mission Planner or WinForms, unit-tested
   PerfMonitor, Invalidation  self-measurement, which parts to repaint
 src/QuickData.Plugin     (Core compiled in → one DLL)
   QuickDataPlugin          menu item, lifecycle; Exit() marshalled to the UI thread
-  QuickDataForm            borderless window, timer, guarded tick / paint / mouse
+  QuickDataForm            borderless window, timer, guarded tick / paint / mouse (.Layered: see-through background)
+  LayeredSurface           the picture of a see-through window and its six Win32 calls
   QuickDataRenderer        drawing, cached static layer, font cache
+  Palette, Themes/         colour themes: one class each, listed in Palettes.cs; Theme reads the current one
+docs/DESIGN.md           design rules for all the owner's plugin windows: colours, themes (copy-ready), layout, icons
   WindowMenu               ⋯ / right-click menu
   FileSettingsStore        the plugin's own settings.ini (atomic background writes)
   Log                      late-bound log4net → MissionPlanner.log, background writer
@@ -320,6 +340,10 @@ touched. See [TESTING.md](TESTING.md).
 
 | Version | Change |
 |---|---|
+| 2.7.0 | Battery temperature removed (display, menu, setting, log line). ⋯ → Background opacity (100, 80, 60, 40, 20, 0 %; only the background fades). Capacity presets 122 and 125 Ah added (default list of 8). Header and footer redesigned: no bar, no divider lines, bare icons, content 11 px from the edge |
+| 2.6.2 | A window that fails to open no longer blocks opening it again until Mission Planner restarts |
+| 2.6.1 | ⋯ → Battery temperature switch (default on); a 0 from the start now shows `0°`, then `≤0°` after 3 s. ⋯ → Rounded corners (off by default) |
+| 2.6.0 | Colour themes: ⋯ → Theme (Improved, Graphite, Night ops, High contrast, Ocean, Warm sand), one class per theme. The default Improved theme has one navy card family, deeper teal, brighter labels and a deeper GPS green. Battery temperature in the Batt row (icon and value, snowflake when cold, `≤0°` for a held 0) |
 | 2.5.23 | Fix: a settings file that cannot be read when the window opens (locked by another program) is no longer overwritten with defaults; it is kept as it is. Internally the code is split by job, with style checks in the build; nothing changes on screen |
 | 2.5.22 | Current colours: yellow from 250 A, red from 280 A (were 280 / 327); the OVER 327 A tag is unchanged |
 | 2.5.21 | Fix: a double-click on the top bar (or dragging to the top screen edge) maximized the window; it is now not maximizable and a top-bar double-click is ignored |

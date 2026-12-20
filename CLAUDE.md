@@ -35,7 +35,7 @@ tested on Windows, audit / e2e / perf benchmark not yet run). Last released: 2.6
 
 ## Code quality rules
 
-- **Checks** (all must pass; Windows commands from `source/`, the Linux gate is `./build-offline.sh`):
+- **Checks** (all must pass; Windows commands from the repo root, the Linux gate is `./build-offline.sh`):
   `dotnet build QuickData.sln -c Release` (analyzers latest-all in src; style rules with severity
   warning, such as braces, fail the build); `dotnet format QuickData.sln --verify-no-changes` (LF,
   whitespace, style); `dotnet test tests/QuickData.Tests -c Release`;
@@ -71,13 +71,11 @@ tested on Windows, audit / e2e / perf benchmark not yet run). Last released: 2.6
 - Side-by-side edition: `-p:QuickDataEdition=Preview` → `QuickDataPlugin.Preview.dll`, menu
   "Quick Data window (new)", settings `settings-new.ini` (seeded once from `settings.ini`).
 - Release checklist: bump `Directory.Build.props` + `tools/e2e/side_by_side.sh`; full pipeline;
-  README (version in the intro, zip name, "Quick Data x.y.z", log line; describe the current state
+  README (version in the intro, "Quick Data x.y.z", log line; describe the current state
   in place — do not append "(x.y.z)" paragraphs — and add one changelog row); TESTING.md counts;
   benchmark vs previous DLL (run twice or 40 s: noise is ±0.3 %); RU guide: edit
   `docs/guide-ru/index.html` (version is the QD_VERSION placeholder), then
-  `docs/guide-ru/build.sh <out>`; zip
-  `QuickData-x.y.z/{plugin, plugin-side-by-side, source (tar --exclude bin --exclude obj), README.md, QuickData-x.y.z-RU.png}` (README.md = a copy of `source/README.md`: edit only that one);
-  unzip into a fresh dir and run `./build-offline.sh --quick` there before sending.
+  `docs/guide-ru/build.sh <out>`.
 
 ## Design (approved "Pro classic", variant G)
 

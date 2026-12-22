@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using NUnit.Framework;
@@ -261,5 +262,75 @@ namespace QuickData.Plugin.Tests
         private static void Mouse(Form f, string method, MouseEventArgs e) =>
             typeof(Form).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
                 null, new[] { typeof(MouseEventArgs) }, null)!.Invoke(f, new object[] { e });
+
+        [Test]
+        public void FailedSave_IsShownInYellow_UntilASaveWorks_AndNeverHidesALostLink()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "qd-test-" + Guid.NewGuid().ToString("N"));
+            bool diskGone = true;
+            var store = new FileSettingsStore(Path.Combine(dir, "settings.ini"));
+            store.TestWriteDelay = () =>
+            {
+                if (diskGone)
+                {
+                    throw new IOException("disk gone");
+                }
+            };
+            try
+            {
+                using var f = new QuickDataForm(_source, store, null, () => _now);
+                _source.Next = Live(30000, armed: true);
+                f.RefreshNow();
+                string normal = f.State.FooterRight;
+                Assert.AreNotEqual(QuickDataForm.NotSavedText, normal);
+
+                store.Flush();
+                f.RefreshNow();
+                Assert.AreEqual(QuickDataForm.NotSavedText, f.State.FooterRight);
+                Assert.AreEqual(Tone.Warning, f.State.FooterRightTone);
+                Preview(f);
+
+                f.ConfirmNewPack();
+                Assert.AreEqual(QuickDataForm.PackResetText, f.State.FooterRight, "the pilot's own click is answered first");
+                _now = _now.AddSeconds(6);
+                f.RefreshNow();
+                Assert.IsTrue(store.WaitForBackgroundWrites(5000));
+                f.RefreshNow();
+                Assert.AreEqual(QuickDataForm.NotSavedText, f.State.FooterRight);
+
+                _source.Next = new TelemetrySnapshot(true, TimeSpan.FromSeconds(30), 60, 10, 900, 50.1, 180, "Loiter", "SYSID 1", 0, 0, 30000, 64000, true, 3);
+                f.RefreshNow();
+                Assert.AreNotEqual(QuickData.Core.LinkState.Ok, f.State.Link);
+                Assert.AreNotEqual(QuickDataForm.NotSavedText, f.State.FooterRight, "a lost link is more important");
+
+                _source.Next = Live(30000, armed: true);
+                diskGone = false;
+                store.Flush();
+                f.RefreshNow();
+                Assert.AreEqual(normal, f.State.FooterRight);
+            }
+            finally
+            {
+                store.WaitForBackgroundWrites(5000);
+                if (Directory.Exists(dir))
+                {
+                    Directory.Delete(dir, true);
+                }
+            }
+        }
+
+        // For the pilot to look at, when QUICKDATA_PREVIEW_DIR is set.
+        private static void Preview(QuickDataForm f)
+        {
+            string? to = Environment.GetEnvironmentVariable("QUICKDATA_PREVIEW_DIR");
+            if (!string.IsNullOrEmpty(to))
+            {
+                f.Size = new Size((int)(WindowLayout.BaseWidth * f.DpiScale), (int)(WindowLayout.BaseHeight * f.DpiScale));
+                using var picture = new Bitmap(f.Width, f.Height);
+                f.DrawToBitmap(picture, new Rectangle(Point.Empty, f.Size));
+                Directory.CreateDirectory(to);
+                picture.Save(Path.Combine(to, "not-saved.png"));
+            }
+        }
     }
 }

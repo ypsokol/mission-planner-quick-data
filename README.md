@@ -1,7 +1,7 @@
 # QuickData — floating telemetry window for Mission Planner
 
 A small, dark, always-on-top window with the numbers a pilot needs, read-only: the plugin shows
-data and changes nothing in Mission Planner or on the vehicle. Version 2.7.1.
+data and changes nothing in Mission Planner or on the vehicle. Version 2.8.0.
 
 ![states](docs/states.png)
 
@@ -17,7 +17,7 @@ From top to bottom (134 px wide at 100 % Windows scaling; values 18 px, labels 9
 | Distance | `cs.DistToHome` | `5364.13 m`; grey without a 3D fix or with an impossible position |
 | Batt | `cs.battery_voltage` | `49.30 V`: yellow below 49.0, red below 47.9 |
 | Current | higher of `cs.current` and the ESC total (`esc1_curr`…`esc16_curr`) | `181.04 A`: yellow from 250, red from 280 (3 s average); yellow **OVER 327 A** tag while the battery sensor is at its limit |
-| Battery | 100 − Used ÷ capacity (`BATT_CAPACITY` or the ⋯ menu choice) | `66.60 %` and a bar: yellow below 30 %, red below 20 % |
+| Battery | 100 − Used ÷ capacity (`BATT_CAPACITY` or the capacity in the battery settings) | `66.60 %` and a bar: yellow below 30 %, red below 20 % |
 | Used | capacity / used, Ah | `128.0 / 21.375` (capacity 1 decimal, used 3) |
 | Time left | (capacity − Used) ÷ flying current, smoothed | `12:45`: yellow below 10 min, red below 5 min |
 | Manual ETA | distance ÷ closing speed, smoothed | `3:37`, coloured by Time left − ETA (10 / 5 min); `--` when not heading home |
@@ -25,7 +25,7 @@ From top to bottom (134 px wide at 100 % Windows scaling; values 18 px, labels 9
 | Mode | `cs.mode` | Auto bronze, Loiter cyan, RTL blue, AltHold violet, Guided / Stabilize dark red, others grey |
 | GPS | `cs.gpsstatus` | whole strip green (3D and better), yellow (2D), red (no fix) |
 | GPS health | `cs.gpsh_acc`, `cs.gpsvel_acc`, sensor health bits, message list | `±1.20 m  ±0.20 m/s`, or `GLITCH` / `GPS BAD` / `JUMP 46 m` |
-| Footer | | vehicle `SYSID 1`, update rate, `No data 12 s`, `Pack reset` |
+| Footer | | vehicle `SYSID 1`, update rate, `No data 12 s`, `Pack reset`, `Not saved` in yellow while the settings file cannot be written (the log has the reason; the window works on, but its changes may be lost at the next start) |
 
 Every number has 2 decimals (Used 3, capacity 1) with a dot, whatever the Windows regional
 settings; always metres and m/s, whatever units Mission Planner is set to. Green / yellow / red
@@ -57,8 +57,7 @@ supply shows `--` without affecting the others.
   3 s on a live link: Confirm starts the pack from 0 (Battery 100 %) and it counts from then on.
 * **Capacity** is `BATT_CAPACITY` from the parameter list Mission Planner already holds (nothing is
   requested from the vehicle; looked up on a background thread at link-up, then at most every
-  10 s). It is the only parameter read. **⋯ → Capacity** can use a preset instead (default 100, 110,
-  120, 122, 125, 128, 130, 135 Ah; list in `QuickData_CapacityPresetsAh`). That changes only
+  10 s). It is the only parameter read. **⋯ → Battery settings…** can use a typed capacity instead. That changes only
   the plugin's Battery %, Used, Time left and Range; the copter parameter is never written.
 
 ### Time left and Manual ETA
@@ -121,7 +120,7 @@ queries the link.
    the DLL *silently*. Right-click it → **Properties** → tick **Unblock** → **OK**, or in PowerShell
    as administrator:
    `Unblock-File "C:\Program Files (x86)\Mission Planner\plugins\QuickDataPlugin.dll"`.
-4. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.7.1*.
+4. Start Mission Planner. **Ctrl+P** lists *Quick Data 2.8.0*.
 
 **Updating:** replace the DLL the same way. The window opens where you left it.
 
@@ -143,7 +142,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
 |---|---|
 | Nothing | DLL still blocked, or not directly in `plugins` |
 | `Plugin Load ...QuickDataPlugin.dll` but no `QuickData: loaded` | Failed to start: the lines below give the reason |
-| `QuickData: loaded v2.7.1 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
+| `QuickData: loaded v2.8.0 (menu: True)` | Working: right-click the Flight Data map → Quick Data window |
 
 ## Use
 
@@ -157,7 +156,7 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
   start; Mission Planner closing (or Windows shutting down) does not count as closing it.
 * The window cannot be maximized: a double-click on the top bar does nothing, dragging to the top
   screen edge does not snap it full screen.
-* Top row: link dot, **⋯** (menu: Always on top, New pack…, Extra load, Capacity, Theme, Background opacity, Rounded corners), **pin** (always on top), **✕** (close).
+* Top row: link dot, **⋯** (menu: Always on top, New pack…, Extra load, Profile, Battery settings…, Theme, Interface size, Background opacity, Rounded corners), **pin** (always on top), **✕** (close).
   There is no bar or divider line: the dot, the three icons and the footer texts sit on the window background, 11 px from the edge; an icon gets a tile only while the mouse is on it.
   The menu also opens with a right-click where Windows allows it.
 * **⋯ → Background opacity ▸** 100 % (solid, default), 80, 60, 40, 20, 0 % (`QuickData_BackgroundOpacityPct`). Only the
@@ -174,10 +173,22 @@ Open `C:\ProgramData\Mission Planner\MissionPlanner.log` and search for `QuickDa
   meaning in every theme and mode colours never repeat them. A theme is one small class in
   `src/QuickData.Plugin/Themes/` plus one line in `Palettes.cs`; a test checks every theme for
   readable labels and distinct mode colours.
-* **⋯ → Extra load ▸** Off, 20, 30, 50, 60, 100 W; **⋯ → Capacity ▸** From BATT_CAPACITY (shows the
-  value) or a preset. The tick shows the current choice; a value typed in the settings file shows
-  as an extra ticked line. A choice is saved at once and changes only the plugin's maths.
-* The window never takes keyboard focus and is not owned by Mission Planner's window.
+* **⋯ → Interface size ▸** 75, 100 (default), 120 % (`QuickData_InterfaceSizePct`): the whole window, texts included, on
+  top of the Windows scaling. A docked side and the top row stay on the screen. A size that does not fit
+  on the screen (120 % needs 816 px at 100 % Windows scaling) is grey; a saved size that does not fit at start is shown at
+  100 % for that session and kept for a bigger screen. At 75 % the labels are about 7 px and the `OVER 327 A` tag is very small.
+* **⋯ → Extra load ▸** Off, 20, 30, 50, 60, 100 W. The tick shows the current choice; another value shows
+  as an extra ticked line. A choice is saved at once, also into the profile in use, and changes only the plugin's maths.
+* **⋯ → Battery settings…** opens a small window to type the battery values: series (1S–30S), capacity (empty =
+  `BATT_CAPACITY`), extra load, and the yellow and red limits of voltage, current and ground speed. **Voltage is for one
+  cell**; the whole pack is shown under it (3.50 V × 14S = 49.00 V). `3.5` and `3,5` both work. Nothing changes until
+  **Save**; a wrong value is named and not saved.
+* **Profiles:** each profile keeps all the values of that window, up to 10. **New** copies the profile shown, **Name**
+  renames it, **Delete** removes it (all of it on Save). **⋯ → Profile ▸** switches in one click; the tick shows the one in use.
+  The red voltage is also used by Range. While the battery settings window is open, Extra load and Profile in the menu are
+  grey: its Save would undo a choice made there.
+* The Quick Data window never takes keyboard focus; the battery settings window does while you type in it, and Mission
+  Planner stays usable behind it. Neither is owned by Mission Planner's window.
 * Position, size and pin are remembered in the plugin's own settings file.
 * **Sharpness:** Mission Planner declares itself not DPI-aware, so above 100 % display scale
   Windows stretches all its windows, this one included; text is pixel-sharp at 100 %.
@@ -190,22 +201,24 @@ The plugin keeps its own file and never reads or writes Mission Planner's settin
 `%LOCALAPPDATA%\QuickData\settings.ini`. One `key=value` per line, `#` for comments. Edit it with
 the Quick Data window closed. Invalid values are ignored (defaults used); a warning / critical pair
 in the wrong order falls back to both defaults. The window writes only its position, pin, the
-pack state and the ⋯ menu choices (each only its own key), so values you
-enter are kept.
+pack state, the ⋯ menu choices (each only its own key) and, on Save or a profile switch, the values of
+the battery settings, so values you enter are kept.
 
 | Key | Default | Range / meaning |
 |---|---|---|
-| `QuickData_BattWarnV`, `QuickData_BattCriticalV` | 49.0, 47.9 | volts, 0.1–1000 |
-| `QuickData_CurrentWarnA`, `QuickData_CurrentCriticalA` | 250, 280 | amps, 1–5000 |
+| `QuickData_BattWarnV`, `QuickData_BattCriticalV` | 49.0, 47.9 | whole pack, volts, 0.1–1000; also ⋯ → Battery settings, there for one cell |
+| `QuickData_CurrentWarnA`, `QuickData_CurrentCriticalA` | 250, 280 | amps, 1–5000; also ⋯ → Battery settings |
 | `QuickData_CurrentAvgSeconds` | 3 | colour averaging, 0–30 (0 = instant) |
 | `QuickData_RemainWarnPct`, `QuickData_RemainCriticalPct` | 30, 20 | battery %, 0–100 |
 | `QuickData_MarginWarnMin`, `QuickData_MarginCriticalMin` | 10, 5 | Time left / Manual ETA minutes |
-| `QuickData_GroundSpeedWarningMps`, `QuickData_GroundSpeedCriticalMps` | 25, 36 | m/s, 1–200 |
+| `QuickData_GroundSpeedWarningMps`, `QuickData_GroundSpeedCriticalMps` | 25, 36 | m/s, 1–200; also ⋯ → Battery settings |
 | `QuickData_GpsAccWarnM`, `QuickData_GpsAccCriticalM` | 2.5, 5 | GPS position error, metres |
 | `QuickData_GpsSpeedAccWarnMps`, `QuickData_GpsSpeedAccCriticalMps` | 0.5, 1.0 | GPS speed error, m/s |
 | `QuickData_ExtraLoadW` | 50 | load the battery sensor does not see, watts (0 = off, up to 2000); also ⋯ → Extra load |
-| `QuickData_CapacityAh` | 0 | 0 = `BATT_CAPACITY`, else Ah used by the plugin's maths (up to 2000); also ⋯ → Capacity |
-| `QuickData_CapacityPresetsAh` | 100,110,120,122,125,128,130,135 | the Capacity menu's presets, Ah, comma-separated, up to 8 |
+| `QuickData_CapacityAh` | 0 | 0 = `BATT_CAPACITY`, else Ah used by the plugin's maths (up to 2000); also ⋯ → Battery settings |
+| `QuickData_Cells` | 14 | cells in series, 1–30: turns cell volts into pack volts in the battery settings |
+| `QuickData_Profile`, `QuickData_Profiles` | – | profile in use and all profiles; written by the battery settings, not meant for editing by hand |
+| `QuickData_InterfaceSizePct` | 100 | interface size, 50–200 (⋯ → Interface size offers 75, 100, 120) |
 | `QuickData_BackgroundOpacityPct` | 100 | opacity of the window background, 0–100 (⋯ → Background opacity) |
 | `QuickData_RoundedCorners` | false | rounded window corners (⋯ → Rounded corners) |
 | `QuickData_Theme` | Improved | theme name from the ⋯ → Theme menu (an unknown name uses the default) |
@@ -267,6 +280,7 @@ src/QuickData.Core       pure logic, no Mission Planner or WinForms, unit-tested
   Endurance                flying average current, closing speed
   GpsHealth                GPS alerts, accuracy hold
   QuickDataOptions         validated settings with safe defaults
+  BatteryProfile           one named set of battery values: validation, text form, use
   WindowLayout             DPI/size-aware geometry and hit-testing
   PerfMonitor, Invalidation  self-measurement, which parts to repaint
 src/QuickData.Plugin     (Core compiled in → one DLL)
@@ -277,6 +291,7 @@ src/QuickData.Plugin     (Core compiled in → one DLL)
   Palette, Themes/         colour themes: one class each, listed in Palettes.cs; Theme reads the current one
 docs/DESIGN.md           design rules for all the owner's plugin windows: colours, themes (copy-ready), layout, icons
   WindowMenu               ⋯ / right-click menu
+  BatterySettingsForm      the battery settings window (edits a copy of the profiles, hands it back on Save)
   FileSettingsStore        the plugin's own settings.ini (atomic background writes)
   Log                      late-bound log4net → MissionPlanner.log, background writer
 ```
@@ -340,6 +355,7 @@ touched. See [TESTING.md](TESTING.md).
 
 | Version | Change |
 |---|---|
+| 2.8.0 | **⋯ → Battery settings…**: series count, voltage limits for one cell, current and ground speed limits, capacity and extra load typed in a window; **profiles** (up to 10) switched with ⋯ → Profile; **⋯ → Interface size** 75, 100, 120 %. A yellow `Not saved` in the footer when the settings file cannot be written. The Capacity presets menu and `QuickData_CapacityPresetsAh` are gone |
 | 2.7.1 | No code change. Repository flattened (`source/` contents at the root, no `plugin/` folder, no zip packaging); install text and docs updated; `.gitignore` extended |
 | 2.7.0 | Battery temperature removed (display, menu, setting, log line). ⋯ → Background opacity (100, 80, 60, 40, 20, 0 %; only the background fades). Capacity presets 122 and 125 Ah added (default list of 8). Header and footer redesigned: no bar, no divider lines, bare icons, content 11 px from the edge |
 | 2.6.2 | A window that fails to open no longer blocks opening it again until Mission Planner restarts |

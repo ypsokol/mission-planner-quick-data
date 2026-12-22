@@ -12,7 +12,8 @@ namespace QuickData.Plugin
     /// Mission Planner objects, no keyboard hooks or message filters, no Loop(), nothing sent
     /// to the vehicle, no parameters touched, Mission Planner's settings never read or written
     /// (the plugin has its own file), the telemetry link object never queried, the window is
-    /// not owned by Mission Planner's window and never takes keyboard focus. The only change
+    /// not owned by Mission Planner's window and never takes keyboard focus (only its battery
+    /// settings window does, while the pilot types in it). The only change
     /// to Mission Planner is one appended item in the Flight Data map menu.
     /// The build audits the compiled DLL to keep it that way (tools/audit-mp-api.sh).
     /// </summary>

@@ -1,4 +1,4 @@
-// Window: the ⋯ menu and its commands (New pack, pin, extra load, capacity).
+// Window: the ⋯ menu and its commands (New pack, pin, extra load, profiles, look).
 using System;
 using System.Drawing;
 using System.Globalization;
@@ -48,8 +48,7 @@ namespace QuickData.Plugin
         private void UpdateMenuCore()
         {
             _menuUsed = true;
-            Plugin.WindowMenu.Shared.Prepare(this, TopMost, NewPackAvailable, _options.ExtraLoadW, _options.CapacityAh,
-                _tracking.ParamCapacityMah / 1000.0, _options.CapacityPresetsAh);
+            Plugin.WindowMenu.Shared.Prepare(this, TopMost, NewPackAvailable, _options.ExtraLoadW, Profiles());
         }
 
         /// <summary>The pilot confirmed a new pack: the used count restarts from the flight controller's current count.</summary>
@@ -89,11 +88,22 @@ namespace QuickData.Plugin
         /// <summary>Menu choice: the extra load, watts (written to the plugin's own settings only).</summary>
         internal void ChooseExtraLoad(double watts) => Guarded("extra load", () =>
         {
-            _options.ExtraLoadW = Math.Max(0, Math.Min(2000, watts));
+            _options.ExtraLoadW = Math.Max(0, Math.Min(QuickDataOptions.MaxExtraLoadW, watts));
             QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyExtraLoad, _options.ExtraLoadW);
+            SaveProfileList(Profiles()); // the profile in use follows
             SavePackState(); // the extra mAh counted so far is stored now (minute saves stop when Off)
             _tracking.ExtraSaved(_clock());
             Log.Info(string.Format(CultureInfo.InvariantCulture, "extra load set to {0:0.#} W", _options.ExtraLoadW));
+        });
+
+        /// <summary>Menu choice: the interface size, percent (the whole window, texts included).</summary>
+        internal void ChooseInterfaceSize(int percent) => Guarded("interface size", () =>
+        {
+            _options.InterfaceSizePct = Math.Max(QuickDataOptions.MinInterfaceSizePct, Math.Min(QuickDataOptions.MaxInterfaceSizePct, percent));
+            QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyInterfaceSize, _options.InterfaceSizePct);
+            Rescale();
+            SaveOptions(closing: false); // the new bounds belong to the new size
+            Log.Info(string.Format(CultureInfo.InvariantCulture, "interface size set to {0} %", _options.InterfaceSizePct));
         });
 
         /// <summary>Menu choice: round the window's corners or not.</summary>
@@ -131,18 +141,6 @@ namespace QuickData.Plugin
             _renderer.ThemeChanged();
             Invalidate();
             Log.Info("theme set to " + palette.Name);
-        });
-
-        /// <summary>Menu choice: the capacity, Ah (0 = BATT_CAPACITY). Only the plugin's maths; the copter's parameter is untouched.</summary>
-        internal void ChooseCapacity(double ah) => Guarded("capacity", () =>
-        {
-            _options.CapacityAh = Math.Max(0, Math.Min(2000, ah));
-            QuickDataOptions.SaveChoice(_store, QuickDataOptions.KeyCapacity, _options.CapacityAh);
-            _persistSoon?.Invoke();
-            _tracking.RestartTimeLeft(); // show the new time left at once
-            Log.Info(_options.CapacityAh > 0
-                ? string.Format(CultureInfo.InvariantCulture, "capacity set to {0:0.0} Ah (BATT_CAPACITY not used)", _options.CapacityAh)
-                : "capacity from BATT_CAPACITY");
         });
     }
 }

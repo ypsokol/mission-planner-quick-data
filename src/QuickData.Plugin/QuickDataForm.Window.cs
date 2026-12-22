@@ -1,8 +1,7 @@
-// Window: Win32 behaviour (never activated, hit testing, DPI, size and placement), painting and the mouse.
+// Window: Win32 behaviour (never activated, hit testing), rounded shape, painting and the mouse.
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Linq;
 using System.Windows.Forms;
 using QuickData.Core;
 
@@ -29,54 +28,6 @@ namespace QuickData.Plugin
         private const int HtCaption = 2;
 
         private const int MaNoActivate = 3;
-
-        /// <summary>Monitor DPI / 96. Works on .NET Framework 4.7+ and on Mono (which lacks DeviceDpi).</summary>
-        internal float DpiScale
-        {
-            get
-            {
-                if (_dpiCache <= 0)
-                {
-                    _dpiCache = QueryDpiScale(); // cached; refreshed on WM_DPICHANGED
-                }
-
-                return _dpiCache;
-            }
-        }
-
-        private float QueryDpiScale()
-        {
-            try
-            {
-                int dpi = ReadDeviceDpi();
-                if (dpi > 0)
-                {
-                    return dpi / 96f;
-                }
-            }
-#pragma warning disable CA1031 // MissingMethodException on runtimes without DeviceDpi
-            catch
-#pragma warning restore CA1031
-            {
-                // fall back below
-            }
-
-            try
-            {
-                using Graphics g = CreateGraphics();
-                return g.DpiX > 0 ? g.DpiX / 96f : 1f;
-            }
-#pragma warning disable CA1031
-            catch
-#pragma warning restore CA1031
-            {
-                return 1f;
-            }
-        }
-
-        // Separate, non-inlined method so a missing DeviceDpi member fails inside the caller's try block.
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private int ReadDeviceDpi() => DeviceDpi;
 
         /// <summary>Extended window style (for tests).</summary>
         internal int ExtendedStyle => CreateParams.ExStyle;
@@ -131,59 +82,6 @@ namespace QuickData.Plugin
         }
 
         protected override bool ShowWithoutActivation => true; // do not steal focus from Mission Planner
-
-        /// <summary>
-        /// Smallest and largest window. The largest (4× the design width, 2.5× its height) keeps
-        /// the cached background bitmap small; text never grows with the window anyway.
-        /// </summary>
-        private void ApplySizeLimits(float dpi)
-        {
-            MinimumSize = new Size((int)(WindowLayout.MinWidth * dpi), (int)(WindowLayout.MinHeight * dpi));
-            MaximumSize = new Size((int)(WindowLayout.MaxWidth * dpi), (int)(WindowLayout.MaxHeight * dpi));
-        }
-
-        protected override void OnLoad(EventArgs e)
-        {
-            base.OnLoad(e);
-            Guarded("placement", () =>
-            {
-                float dpi = DpiScale;
-                ApplySizeLimits(dpi);
-                Bounds = InitialBounds(dpi);
-            });
-            RefreshNow();
-            _timer.Start();
-        }
-
-        private Rectangle InitialBounds(float dpi)
-        {
-            PixelRect[] areas = Screen.AllScreens
-                .OrderByDescending(s => s.Primary)
-                .Select(s => ToPixel(s.WorkingArea))
-                .ToArray();
-            int titleHeight = (int)(WindowLayout.BaseTitle * dpi);
-
-            if (_options.Bounds is PixelRect saved)
-            {
-                if (_options.BoundsFromOlderLayout)
-                {
-                    saved = WindowPlacement.Resize(saved, (int)(WindowLayout.BaseWidth * dpi), (int)(WindowLayout.BaseHeight * dpi), areas);
-                    _options.Bounds = saved; // a later save stores the new size with the new version
-                    _options.BoundsFromOlderLayout = false;
-                }
-
-                saved = WindowPlacement.AtLeast(saved, (int)(WindowLayout.MinWidth * dpi), (int)(WindowLayout.MinHeight * dpi));
-                saved = WindowPlacement.AtMost(saved, (int)(WindowLayout.MaxWidth * dpi), (int)(WindowLayout.MaxHeight * dpi));
-                return ToRect(WindowPlacement.EnsureVisible(saved, areas, titleHeight));
-            }
-
-            // First run: the monitor under the mouse, i.e. where the menu item was just clicked.
-            Screen screen = Screen.FromPoint(Cursor.Position);
-            Rectangle area = screen.WorkingArea;
-
-            return ToRect(WindowPlacement.Default(ToPixel(area),
-                (int)(WindowLayout.BaseWidth * dpi), (int)(WindowLayout.BaseHeight * dpi), (int)(16 * dpi)));
-        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -370,16 +268,6 @@ namespace QuickData.Plugin
             }
         }
 
-        private void OnMonitorDpiChanged()
-        {
-            _dpiCache = QueryDpiScale();
-            _layoutCache = null;
-            float dpi = DpiScale;
-            ApplySizeLimits(dpi);
-            ApplyShape();
-            Invalidate();
-        }
-
         // The window's shape: a rounded region (managed WinForms, no P/Invoke), or none. Rebuilt only
         // when the size, the DPI or the setting changed. The edge is not anti-aliased: pixel-stepped corners.
         private bool _shapeRounded;
@@ -425,9 +313,5 @@ namespace QuickData.Plugin
             base.OnResizeEnd(e); // after a move or resize: store in the plugin's own file
             Guarded("resize end", () => SaveOptions(closing: false));
         }
-
-        private static PixelRect ToPixel(Rectangle r) => new PixelRect(r.X, r.Y, r.Width, r.Height);
-
-        private static Rectangle ToRect(PixelRect r) => new Rectangle(r.X, r.Y, r.Width, r.Height);
     }
 }

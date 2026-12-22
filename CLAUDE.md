@@ -2,8 +2,8 @@
 
 Mission Planner plugin (ArduPilot, Windows, .NET Framework 4.7.2, WinForms): a borderless floating
 window with live telemetry. Pilot-facing; the pilot reviews every design. Version in
-`Directory.Build.props`. Current: 2.7.1 (2.7.0 content, flattened repo layout, no zip packaging; built and
-tested on Windows, audit / e2e / perf benchmark not yet run). Last released: 2.6.2.
+`Directory.Build.props`. Current: 2.8.0 (built and tested on Windows;
+e2e / side-by-side / Linux perf benchmark not yet run). Last released: 2.6.2.
 
 ## Hard rules (from the owner, always in force)
 
@@ -29,7 +29,7 @@ tested on Windows, audit / e2e / perf benchmark not yet run). Last released: 2.6
 - `tools/e2e/run.sh`, `tools/e2e/side_by_side.sh` (expects the version string: bump on release),
   `tools/perf/run.sh <absolute dll> <seconds>` (CPU of the window, gen0 GC count).
 - Large classes are `partial`, one file per job, nested under the main file in the project:
-  `QuickDataForm` (.Window: Win32, DPI, paint, mouse; .Menu: ⋯ menu and commands; .Settings: load/save),
+  `QuickDataForm` (.Window: Win32, shape, paint, mouse; .Placement: DPI, interface size, size limits, place on the screen; .Menu: ⋯ menu and commands; .Profiles: battery profiles; .Settings: load/save),
   `QuickDataRenderer` (.Text, .Cards, .Bars, .Gps, .Chrome), `ReflectionTelemetrySource` (.Access, .Gps,
   .Params), `TelemetryPresenter` (.Battery, .Gps, .Flight). `FlightTracking` holds all per-read tracking.
 
@@ -152,12 +152,35 @@ tested on Windows, audit / e2e / perf benchmark not yet run). Last released: 2.6
   with progress = km flown (odometer), worse 6 s / better 30 s (10 / 60 before 2.5.17; time constants, not settle times). An invalid raw value holds the shown
   value up to 3 s, then `--`. Reserve = `RangeEstimator.ReservePct` 5 % (owner's choice in 2.5.17; was RemainCriticalPct 20 %). Window-open only (like all tracking).
 - ⋯ menu: fixed item pools (no items created per open), tagged by index. Extra load 0/20/30/50/60/100
-  plus one "(settings file)" line for a typed value; Capacity "From BATT_CAPACITY (x Ah)" + presets
-  (`QuickData_CapacityPresetsAh`, default 100,110,120,122,125,128,130,135, max 8) + a typed value "(settings file)":
-  10 slots (2.5.14 had 7: a typed value vanished with 6 presets; 2.7.0 added 122 and 125 Ah). Extra load choice also saves the pack state. A click writes only its key
+  plus one "(settings file)" line for a typed value. The Capacity
+  submenu was replaced in 2.8.0 by the battery settings window. Extra load choice also saves the pack state. A click writes only its key
   (`QuickDataOptions.SaveChoice`). Capacity choice is plugin maths only; never write `BATT_CAPACITY`.
 - Layout: time card + 18 px Range row (`BaseRangeRow`), BaseHeight 680. The enlarged preview height
   is derived from `BaseHeight` (it was a fixed 1180 and clipped the bottom cards).
+
+## Battery settings, profiles, interface size (2.8.0)
+
+- `BatterySettingsForm` (⋯ → Battery settings…): the only window that takes the keyboard. Always `Show()` with no owner, never
+  `ShowDialog()` (modal blocks Mission Planner). Edits a copy; Save calls `QuickDataForm.UseProfile`. Closed in `OnFormClosing`.
+- Limits stay **pack volts** in `QuickDataOptions` and the settings file; only the window shows cell volts (pack ÷ `Cells`,
+  `PackVolts` rounds to 0.01 V). Default 47.9 V shows as 3.421 per cell. A field left as it is keeps the exact
+  pack voltage (the field is rounded: multiplying it back gave 47.89, also for profiles only looked at).
+- `BatteryProfile`: everything in that window, ground speed limits included (owner chose battery values + extra load; Battery % and
+  Time left limits are file-only). `Problem()` is the one validation, same ranges as `Load`. All profiles are one line
+  (`QuickData_Profiles`) because the store cannot delete keys. The profile in use = the live keys (`Profiles()` refreshes it), so
+  hand edits win and ⋯ → Extra load follows.
+- Interface size is multiplied into `DpiScale` (one cached place); `Rescale()` keeps the docked side and the top row on screen.
+  WinForms / Windows cap a window at about the screen's height, and a capped window draws its footer over the GPS rows: so
+  `SizeFits` greys sizes that do not fit, and `OnLoad` falls back to 100 % for the session.
+- Largest and smallest allowed values are constants in `QuickDataOptions` (`MaxCapacityAh`, `MaxCurrentA`…), shared by `Load`, `Problem()`,
+  its messages and the menu: change them only there.
+- `FileSettingsStore.SaveFailed` (last write failed, or the file could not be read so it is left alone) → yellow "Not saved" in the
+  footer on a live link; "Pack reset" and "No data" go first. Cleared by the next good save (owner's choice, 2.8.0).
+- While the settings window is open, ⋯ → Extra load and Profile are grey (its Save writes a copy taken at opening).
+- CPU on Windows (`QUICKDATA_BENCH=1`, `UiThreadBenchmark`): 2.7.1 1.76 / 1.82 %, 2.8.0 1.82 / 1.83 % (noise), same allocations.
+- `BatteryPackTracker.SwapRiseV` is a fixed 3 V, tuned on the 14S pack; about 6S a swap may go unnoticed (New pack by hand).
+- The audit can run on Windows without Mono: any program that prints monodis's `--memberref`, `--userstrings`, `--moduleref` text
+  works as `MONODIS`. Done so for 2.8.0 with a small System.Reflection.Metadata tool (not kept in the repo).
 
 ## Open at start (2.5.18)
 

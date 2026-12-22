@@ -93,13 +93,5 @@ namespace QuickData.Tests
             Assert.AreEqual(60, QuickDataOptions.Load(store).BackgroundOpacityPct);
             Assert.IsTrue(QuickDataOptions.KeyBackgroundOpacity.StartsWith("QuickData_", StringComparison.Ordinal));
         }
-
-        [Test]
-        public void CapacityPresets_NowOfferTheTwoNewSizes()
-        {
-            var list = QuickDataOptions.Load(new MemoryStore()).CapacityPresetsAh;
-            Assert.IsTrue(System.Linq.Enumerable.Contains(list, 122.0) && System.Linq.Enumerable.Contains(list, 125.0));
-            Assert.AreEqual(8, list.Count);
-        }
     }
 }

@@ -8,6 +8,9 @@ namespace QuickData.Plugin
 {
     internal partial class QuickDataForm
     {
+        /// <summary>Footer warning while the settings file cannot be written.</summary>
+        internal const string NotSavedText = "Not saved";
+
         /// <summary>Runs the closing handler with a given reason (for tests).</summary>
         internal void CloseForTest(CloseReason reason) => OnFormClosing(new FormClosingEventArgs(reason, false));
 
@@ -36,6 +39,7 @@ namespace QuickData.Plugin
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             _timer.Stop();
+            Guarded("closing battery settings", CloseBatterySettings);
             if (e != null && e.CloseReason == CloseReason.UserClosing && !ShuttingDown)
             {
                 // Closed by the pilot (✕), not by Mission Planner closing: stay closed at the next start.

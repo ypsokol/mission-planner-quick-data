@@ -177,6 +177,40 @@ namespace QuickData.Plugin.Tests
             s.FlushInBackground();
             NUnit.Framework.Assert.IsTrue(s.WaitForBackgroundWrites(3000));
             NUnit.Framework.Assert.AreEqual(pilotFile, File.ReadAllText(FilePath), "the pilot's settings are kept");
+            NUnit.Framework.Assert.IsTrue(s.SaveFailed, "nothing is saved in this session: the window says so");
+        }
+
+        [NUnit.Framework.TestCase(false)]
+        [NUnit.Framework.TestCase(true)]
+        public void SaveFailed_WhileTheFileIsLocked_UntilTheNextGoodSave(bool background)
+        {
+            var s = new FileSettingsStore(FilePath);
+            void Save(string value)
+            {
+                s.Write("QuickData_CurrentWarnA", value);
+                if (background)
+                {
+                    s.FlushInBackground();
+                }
+                else
+                {
+                    s.Flush();
+                }
+
+                NUnit.Framework.Assert.IsTrue(s.WaitForBackgroundWrites(5000));
+            }
+
+            Save("250");
+            NUnit.Framework.Assert.IsFalse(s.SaveFailed);
+            using (new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) // another program holds the file
+            {
+                Save("260");
+                NUnit.Framework.Assert.IsTrue(s.SaveFailed);
+            }
+
+            Save("260");
+            NUnit.Framework.Assert.IsFalse(s.SaveFailed);
+            NUnit.Framework.Assert.AreEqual("260", new FileSettingsStore(FilePath).Read("QuickData_CurrentWarnA"));
         }
 
         [NUnit.Framework.Test]

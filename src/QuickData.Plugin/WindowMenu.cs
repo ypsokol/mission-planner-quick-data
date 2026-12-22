@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
@@ -27,8 +28,17 @@ namespace QuickData.Plugin
         /// <summary>Menu text of the extra-load choice.</summary>
         internal const string ExtraLoadText = "Extra load";
 
-        /// <summary>Menu text of the capacity choice.</summary>
-        internal const string CapacityText = "Capacity";
+        /// <summary>Menu text of the battery profile choice.</summary>
+        internal const string ProfileText = "Profile";
+
+        /// <summary>Menu text that opens the battery settings window.</summary>
+        internal const string BatterySettingsText = "Battery settings…";
+
+        /// <summary>Menu text of the interface size choice.</summary>
+        internal const string SizeText = "Interface size";
+
+        /// <summary>Interface sizes offered, percent.</summary>
+        internal static readonly int[] SizeSteps = { 75, 100, 120 };
 
         /// <summary>Menu text of the colour theme choice.</summary>
         internal const string ThemeText = "Theme";
@@ -45,7 +55,6 @@ namespace QuickData.Plugin
         // Fixed item pools: texts and ticks change on each opening, the items themselves never do
         // (WinForms keeps part of a disposed item's state, so items are not rebuilt).
         private const int ThemeSlots = 8; // at least Palettes.All.Length (a test checks)
-        private const int CapacitySlots = 10; // "From BATT_CAPACITY" + up to 8 presets + a value typed in the file
 
         private static WindowMenu? _shared;
 
@@ -54,7 +63,11 @@ namespace QuickData.Plugin
         private readonly ToolStripMenuItem _newPack = new ToolStripMenuItem(NewPackText);
         private readonly ToolStripMenuItem _confirm = new ToolStripMenuItem(ConfirmText);
         private readonly ToolStripMenuItem _extraLoad = new ToolStripMenuItem(ExtraLoadText);
-        private readonly ToolStripMenuItem _capacity = new ToolStripMenuItem(CapacityText);
+        private readonly ToolStripMenuItem _profile = new ToolStripMenuItem(ProfileText);
+        private readonly ToolStripMenuItem[] _profileItems = new ToolStripMenuItem[BatteryProfile.MaxProfiles];
+        private readonly ToolStripMenuItem _batterySettings = new ToolStripMenuItem(BatterySettingsText);
+        private readonly ToolStripMenuItem _size = new ToolStripMenuItem(SizeText);
+        private readonly ToolStripMenuItem[] _sizeItems = new ToolStripMenuItem[SizeSteps.Length];
         private readonly ToolStripMenuItem _rounded = new ToolStripMenuItem("Rounded corners");
         private readonly ToolStripMenuItem _opacity = new ToolStripMenuItem(OpacityText);
         private readonly ToolStripMenuItem[] _opacityItems = new ToolStripMenuItem[OpacitySteps.Length];
@@ -62,8 +75,6 @@ namespace QuickData.Plugin
         private readonly ToolStripMenuItem[] _themeItems = new ToolStripMenuItem[ThemeSlots];
         private readonly ToolStripMenuItem[] _extraItems = new ToolStripMenuItem[ExtraLoads.Length + 1]; // + a value typed in the file
         private readonly double[] _extraValues = new double[ExtraLoads.Length + 1];
-        private readonly ToolStripMenuItem[] _capacityItems = new ToolStripMenuItem[CapacitySlots];
-        private readonly double[] _capacityValues = new double[CapacitySlots];
         private WeakReference<QuickDataForm>? _target;
 
         private WindowMenu()
@@ -71,33 +82,16 @@ namespace QuickData.Plugin
             _topMost.Click += OnTopMost;
             _rounded.Click += OnRounded;
             _confirm.Click += OnConfirm;
+            _batterySettings.Click += OnBatterySettings;
             _newPack.DropDownItems.Add(_confirm);
-            for (int i = 0; i < _extraItems.Length; i++)
-            {
-                _extraItems[i] = new ToolStripMenuItem { Tag = i };
-                _extraItems[i].Click += OnExtraLoad;
-                _extraLoad.DropDownItems.Add(_extraItems[i]);
-            }
-
-            for (int i = 0; i < _capacityItems.Length; i++)
-            {
-                _capacityItems[i] = new ToolStripMenuItem { Tag = i };
-                _capacityItems[i].Click += OnCapacity;
-                _capacity.DropDownItems.Add(_capacityItems[i]);
-            }
-
-            for (int i = 0; i < _themeItems.Length; i++)
-            {
-                _themeItems[i] = new ToolStripMenuItem { Tag = i };
-                _themeItems[i].Click += OnTheme;
-                _theme.DropDownItems.Add(_themeItems[i]);
-            }
-
+            FillPool(_extraItems, _extraLoad, OnExtraLoad);
+            FillPool(_profileItems, _profile, OnProfile);
+            FillPool(_sizeItems, _size, OnSize);
+            FillPool(_themeItems, _theme, OnTheme);
+            FillPool(_opacityItems, _opacity, OnOpacity);
             for (int i = 0; i < _opacityItems.Length; i++)
             {
-                _opacityItems[i] = new ToolStripMenuItem(OpacitySteps[i].ToString(CultureInfo.InvariantCulture) + " %" + (OpacitySteps[i] == 100 ? " (solid)" : string.Empty)) { Tag = i };
-                _opacityItems[i].Click += OnOpacity;
-                _opacity.DropDownItems.Add(_opacityItems[i]);
+                _opacityItems[i].Text = OpacitySteps[i].ToString(CultureInfo.InvariantCulture) + " %" + (OpacitySteps[i] == 100 ? " (solid)" : string.Empty);
             }
 
             _strip.Items.Add(_topMost);
@@ -105,11 +99,33 @@ namespace QuickData.Plugin
             _strip.Items.Add(_newPack);
             _strip.Items.Add(new ToolStripSeparator());
             _strip.Items.Add(_extraLoad);
-            _strip.Items.Add(_capacity);
+            _strip.Items.Add(_profile);
+            _strip.Items.Add(_batterySettings);
             _strip.Items.Add(new ToolStripSeparator());
             _strip.Items.Add(_theme);
+            _strip.Items.Add(_size);
             _strip.Items.Add(_opacity);
             _strip.Items.Add(_rounded);
+        }
+
+        /// <summary>Creates a submenu's items once; each knows its position from its Tag.</summary>
+        private static void FillPool(ToolStripMenuItem[] items, ToolStripMenuItem parent, EventHandler onClick)
+        {
+            for (int i = 0; i < items.Length; i++)
+            {
+                items[i] = new ToolStripMenuItem { Tag = i };
+                items[i].Click += onClick;
+                parent.DropDownItems.Add(items[i]);
+            }
+        }
+
+        private static void DisposePool(ToolStripMenuItem[] items, EventHandler onClick)
+        {
+            foreach (ToolStripMenuItem item in items)
+            {
+                item.Click -= onClick;
+                item.Dispose();
+            }
         }
 
         /// <summary>Number of theme slots in the menu (for tests).</summary>
@@ -128,25 +144,20 @@ namespace QuickData.Plugin
         internal QuickDataForm? Target => _target != null && _target.TryGetTarget(out QuickDataForm? f) ? f : null;
 
         /// <summary>Points the menu at a window and brings its items up to date.</summary>
-        internal void Prepare(QuickDataForm form, bool topMost, bool newPackAvailable) =>
-            Prepare(form, topMost, newPackAvailable, QuickDataOptions.DefaultExtraLoadW, 0, double.NaN, Array.Empty<double>());
-
-        /// <summary>As above, with the extra-load and capacity choices.</summary>
         /// <param name="form">The window.</param>
         /// <param name="topMost">Always on top.</param>
         /// <param name="newPackAvailable">New pack can be used now.</param>
         /// <param name="extraLoadW">Extra load in use, watts.</param>
-        /// <param name="capacityAh">Capacity chosen, Ah; 0 = BATT_CAPACITY.</param>
-        /// <param name="paramCapacityAh">BATT_CAPACITY, Ah; NaN when not known.</param>
-        /// <param name="presetsAh">Capacities offered, Ah.</param>
-        internal void Prepare(QuickDataForm form, bool topMost, bool newPackAvailable, double extraLoadW, double capacityAh, double paramCapacityAh, System.Collections.Generic.IReadOnlyList<double> presetsAh)
+        /// <param name="profiles">Saved battery profiles, in menu order.</param>
+        internal void Prepare(QuickDataForm form, bool topMost, bool newPackAvailable, double extraLoadW, IReadOnlyList<BatteryProfile> profiles)
         {
-            PrepareChoices(extraLoadW, capacityAh, paramCapacityAh, presetsAh ?? Array.Empty<double>());
-            PrepareThemes();
             if (form is null)
             {
                 throw new ArgumentNullException(nameof(form));
             }
+
+            PrepareExtraLoads(extraLoadW);
+            PrepareThemes();
 
             if (Target != form)
             {
@@ -160,11 +171,24 @@ namespace QuickData.Plugin
                 _opacityItems[i].Checked = OpacitySteps[i] == form.Options.BackgroundOpacityPct;
             }
 
+            for (int i = 0; i < _sizeItems.Length; i++)
+            {
+                bool fits = form.SizeFits(SizeSteps[i]);
+                _sizeItems[i].Enabled = fits;
+                _sizeItems[i].Text = SizeSteps[i].ToString(CultureInfo.InvariantCulture) + (fits ? " %" : " % (screen too small)");
+                _sizeItems[i].Checked = SizeSteps[i] == form.Options.InterfaceSizePct;
+            }
+
+            PrepareProfiles(profiles, form.Options.ProfileName);
+            // The battery settings window edits a copy of these values: its Save would undo a choice made here meanwhile.
+            bool editing = form.BatterySettings != null;
+            _profile.Enabled = profiles.Count > 0 && !editing;
+            _extraLoad.Enabled = !editing;
             _newPack.Enabled = newPackAvailable;
             _newPack.Text = newPackAvailable ? NewPackText : NewPackText + " (no data)";
         }
 
-        private void PrepareChoices(double extraLoadW, double capacityAh, double paramCapacityAh, System.Collections.Generic.IReadOnlyList<double> presetsAh)
+        private void PrepareExtraLoads(double extraLoadW)
         {
             bool typed = Array.IndexOf(ExtraLoads, extraLoadW) < 0;
             for (int i = 0; i < _extraItems.Length; i++)
@@ -176,30 +200,16 @@ namespace QuickData.Plugin
                 _extraItems[i].Text = w == 0 ? "Off" : w.ToString("0.#", CultureInfo.InvariantCulture) + " W" + (custom ? " (settings file)" : string.Empty);
                 _extraItems[i].Checked = w.Equals(extraLoadW);
             }
+        }
 
-            _capacityValues[0] = 0;
-            _capacityItems[0].Text = double.IsNaN(paramCapacityAh) || paramCapacityAh <= 0
-                ? "From BATT_CAPACITY (not loaded)"
-                : "From BATT_CAPACITY (" + paramCapacityAh.ToString("0.0", CultureInfo.InvariantCulture) + " Ah)";
-            _capacityItems[0].Checked = capacityAh <= 0;
-            _capacityItems[0].Visible = true;
-            bool chosenShown = capacityAh <= 0;
-            for (int i = 1; i < _capacityItems.Length; i++)
+        private void PrepareProfiles(IReadOnlyList<BatteryProfile> profiles, string? inUse)
+        {
+            for (int i = 0; i < _profileItems.Length; i++)
             {
-                double ah = i - 1 < presetsAh.Count ? presetsAh[i - 1] : double.NaN;
-                bool custom = false;
-                if (double.IsNaN(ah) && !chosenShown && i - 1 == presetsAh.Count)
-                {
-                    ah = capacityAh; // a capacity typed in the file but not among the presets
-                    custom = true;
-                }
-
-                _capacityValues[i] = ah;
-                _capacityItems[i].Visible = !double.IsNaN(ah);
-                _capacityItems[i].Text = double.IsNaN(ah) ? string.Empty
-                    : ah.ToString("0.0", CultureInfo.InvariantCulture) + " Ah" + (custom ? " (settings file)" : string.Empty);
-                _capacityItems[i].Checked = !double.IsNaN(ah) && ah.Equals(capacityAh);
-                chosenShown |= _capacityItems[i].Checked;
+                bool used = i < profiles.Count;
+                _profileItems[i].Visible = used;
+                _profileItems[i].Text = used ? profiles[i].Name.Replace("&", "&&") : string.Empty; // & would underline the next letter
+                _profileItems[i].Checked = used && BatteryProfile.SameName(profiles[i].Name, inUse);
             }
         }
 
@@ -223,14 +233,20 @@ namespace QuickData.Plugin
         /// <summary>The visible extra-load item texts, ticked ones marked with "✓" (for tests).</summary>
         internal string ExtraLoadItems => Describe(_extraItems);
 
-        /// <summary>The visible capacity item texts, ticked ones marked with "✓" (for tests).</summary>
-        internal string CapacityItems => Describe(_capacityItems);
+        /// <summary>The visible profile item texts, the one in use marked with "✓" (for tests).</summary>
+        internal string ProfileItems => Describe(_profileItems);
+
+        /// <summary>The interface size item texts, the one in use marked with "✓" (for tests).</summary>
+        internal string SizeItems => Describe(_sizeItems);
 
         /// <summary>Picks an extra-load item by its position among the visible ones (for tests).</summary>
         internal void ClickExtraLoad(int visibleIndex) => ClickVisible(_extraItems, visibleIndex);
 
-        /// <summary>Picks a capacity item by its position among the visible ones (for tests).</summary>
-        internal void ClickCapacity(int visibleIndex) => ClickVisible(_capacityItems, visibleIndex);
+        /// <summary>Picks a profile by its position (for tests).</summary>
+        internal void ClickProfile(int visibleIndex) => ClickVisible(_profileItems, visibleIndex);
+
+        /// <summary>Picks an interface size by its position (for tests).</summary>
+        internal void ClickSize(int visibleIndex) => ClickVisible(_sizeItems, visibleIndex);
 
         private static string Describe(ToolStripMenuItem[] items)
         {
@@ -293,34 +309,18 @@ namespace QuickData.Plugin
             _topMost.Click -= OnTopMost;
             _rounded.Click -= OnRounded;
             _confirm.Click -= OnConfirm;
-            foreach (ToolStripMenuItem item in _extraItems)
-            {
-                item.Click -= OnExtraLoad;
-                item.Dispose();
-            }
-
-            foreach (ToolStripMenuItem item in _capacityItems)
-            {
-                item.Click -= OnCapacity;
-                item.Dispose();
-            }
-
-            foreach (ToolStripMenuItem item in _themeItems)
-            {
-                item.Click -= OnTheme;
-                item.Dispose();
-            }
-
-            foreach (ToolStripMenuItem item in _opacityItems)
-            {
-                item.Click -= OnOpacity;
-                item.Dispose();
-            }
-
+            _batterySettings.Click -= OnBatterySettings;
+            DisposePool(_extraItems, OnExtraLoad);
+            DisposePool(_profileItems, OnProfile);
+            DisposePool(_sizeItems, OnSize);
+            DisposePool(_themeItems, OnTheme);
+            DisposePool(_opacityItems, OnOpacity);
             _opacity.Dispose();
             _theme.Dispose();
             _extraLoad.Dispose();
-            _capacity.Dispose();
+            _profile.Dispose();
+            _batterySettings.Dispose();
+            _size.Dispose();
             _confirm.Dispose();
             _newPack.Dispose();
             _rounded.Dispose();
@@ -358,11 +358,21 @@ namespace QuickData.Plugin
             }
         }
 
-        private void OnCapacity(object? sender, EventArgs e)
+        private void OnBatterySettings(object? sender, EventArgs e) => Target?.OpenBatterySettings();
+
+        private void OnProfile(object? sender, EventArgs e)
         {
-            if (sender is ToolStripMenuItem { Tag: int i } && !double.IsNaN(_capacityValues[i]))
+            if (sender is ToolStripMenuItem { Tag: int i })
             {
-                Target?.ChooseCapacity(_capacityValues[i]);
+                Target?.ChooseProfile(i);
+            }
+        }
+
+        private void OnSize(object? sender, EventArgs e)
+        {
+            if (sender is ToolStripMenuItem { Tag: int i } && i < SizeSteps.Length)
+            {
+                Target?.ChooseInterfaceSize(SizeSteps[i]);
             }
         }
     }

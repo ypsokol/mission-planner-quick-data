@@ -174,22 +174,6 @@ namespace QuickData.Tests
     [TestFixture]
     public class MenuSettingsOptionsTests
     {
-        [TestCase(null, "100|110|120|122|125|128|130|135")]
-        [TestCase("120,128", "120|128")]
-        [TestCase(" 100 , abc, 0, 3000, 100, 64.5", "100|64.5")]
-        [TestCase("1,2,3,4,5,6,7,8,9,10", "1|2|3|4|5|6|7|8")]
-        public void CapacityPresets_Validated(string? text, string expected)
-        {
-            var store = new MemoryStore();
-            if (text != null)
-            {
-                store.Write(QuickDataOptions.KeyCapacityPresets, text);
-            }
-
-            var list = QuickDataOptions.Load(store).CapacityPresetsAh;
-            Assert.AreEqual(expected, string.Join("|", System.Linq.Enumerable.Select(list, v => v.ToString(CultureInfo.InvariantCulture))));
-        }
-
         [Test]
         public void Capacity_DefaultsToTheParameter_AndAChoiceIsWrittenAlone()
         {

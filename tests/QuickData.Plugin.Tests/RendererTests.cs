@@ -113,10 +113,12 @@ namespace QuickData.Plugin.Tests
             Assert.AreEqual(topRow.Width, CountColour(bmp, topRow, Theme.Background, 2), "no line above the footer");
         }
 
-        [Test]
-        public void UsedRow_CapacitySlashUsed_FitsBesideTheLabel_AtTheDefaultWidth()
+        [TestCase(2f)]    // Windows at 200 %
+        [TestCase(1.2f)]  // interface size 120 %
+        [TestCase(0.75f)] // interface size 75 %
+        public void UsedRow_CapacitySlashUsed_FitsBesideTheLabel_AtTheDefaultWidth(float scale)
         {
-            var layout = new WindowLayout(WindowLayout.BaseWidth * 2f, WindowLayout.BaseHeight * 2f, 2f); // default size at 200 %
+            var layout = new WindowLayout(WindowLayout.BaseWidth * scale, WindowLayout.BaseHeight * scale, scale);
             var snap = new TelemetrySnapshot(true, TimeSpan.FromMilliseconds(200), 98, 14, 2950, 49.6, 214.8, "Auto", "SYSID 1", 0, 3.1, 99999, 128000, true, 3);
             using var r = new QuickDataRenderer();
             using var bmp = new Bitmap((int)layout.Width, (int)layout.Height);
@@ -338,14 +340,18 @@ namespace QuickData.Plugin.Tests
             }
         }
 
-        [Test]
-        public void ValueBandRepaints_OverAFlight_AlwaysMatchAFullRepaint_PixelForPixel()
+        [TestCase(1f)]
+        [TestCase(0.75f)] // interface size 75 %
+        [TestCase(1.2f)]  // interface size 120 %
+        [TestCase(1.5f)]
+        public void ValueBandRepaints_OverAFlight_AlwaysMatchAFullRepaint_PixelForPixel(float scale)
         {
-            var layout = new WindowLayout(WindowLayout.BaseWidth, WindowLayout.BaseHeight, 1f);
+            int w = (int)(WindowLayout.BaseWidth * scale), h = (int)(WindowLayout.BaseHeight * scale);
+            var layout = new WindowLayout(w, h, scale);
             var p = new TelemetryPresenter(new QuickDataOptions(), CultureInfo.InvariantCulture);
             var rnd = new Random(3);
             using var r = new QuickDataRenderer();
-            using var screen = new Bitmap((int)WindowLayout.BaseWidth, (int)WindowLayout.BaseHeight);
+            using var screen = new Bitmap(w, h);
             using Graphics g = Graphics.FromImage(screen);
             ViewState prev = p.Build(TelemetrySnapshot.Disconnected);
             r.Draw(g, layout, prev, "Quick Data", true, HitZone.Client);
@@ -360,7 +366,7 @@ namespace QuickData.Plugin.Tests
                 prev = next;
                 if (i % 5 == 4)
                 {
-                    using Bitmap fresh = Render(next);
+                    using Bitmap fresh = Render(next, w: w, h: h, dpi: scale);
                     // Windows blends the anti-aliased window border a few levels differently after repeated
                     // partial repaints (3 edge pixels, ≤ 5 levels); a stale value differs by far more.
                     Assert.IsTrue(SamePixels(screen, fresh, out string at, tolerance: 8), $"step {i}: first difference at {at}");
@@ -862,6 +868,16 @@ namespace QuickData.Plugin.Tests
             finally
             {
                 Theme.Current = before;
+            }
+
+            // interface sizes, with the longest texts
+            foreach (float size in new[] { 0.75f, 1f, 1.2f })
+            {
+                foreach (var (name, state) in states.Where(x => x.Name == "1-rtl" || x.Name == "14-over-limit" || x.Name == "12-gps-glitch" || x.Name == "5-link-lost"))
+                {
+                    using Bitmap sb = Render(state, w: (int)(WindowLayout.BaseWidth * size), h: (int)(WindowLayout.BaseHeight * size), dpi: size);
+                    sb.Save(Path.Combine(dir, "s-" + ((int)(size * 100)).ToString(CultureInfo.InvariantCulture) + "-" + name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+                }
             }
 
             // same 2x scale, window enlarged by the user: text stays the same size

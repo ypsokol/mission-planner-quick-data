@@ -102,7 +102,7 @@ namespace QuickData.Plugin
             float pad = l.ChromePadX;
             var rect = Rectangle.Round(new RectangleF(pad, f.Y, Math.Max(1, f.Width - (2 * pad)), f.Height));
             Color right = state.Link != LinkState.Ok ? Theme.ForLink(state.Link)
-                : state.FooterRightTone == Tone.Good ? Theme.ForTone(Tone.Good) : Theme.FooterText;
+                : state.FooterRightTone == Tone.Normal ? Theme.FooterText : Theme.ForTone(state.FooterRightTone);
             TextRenderer.DrawText(g, state.FooterRight, font, rect, right, Flags | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
             Size rs = TextRenderer.MeasureText(g, state.FooterRight, font, Size.Empty, Flags);
             var leftRect = new Rectangle(rect.X, rect.Y, Math.Max(0, rect.Width - rs.Width - (int)pad), rect.Height);

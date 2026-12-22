@@ -51,14 +51,15 @@ REFLECTION_ALLOW=(
 # Every identifier-like string literal in the DLL. ("verticalspeed" is deliberately absent:
 # its getter writes to Mission Planner's backing field.) Any new name (for example a Mission
 # Planner method name) must be reviewed and added here deliberately.
-IDENT_ALLOW="Range QuickData_BackgroundOpacityPct QuickData_RoundedCorners shape km capacity QuickData_OpenAtStart QuickData_CapacityAh QuickData_CapacityPresetsAh QuickData_PackExtraMah QuickData_ExtraLoadW esc1_curr esc2_curr esc3_curr esc4_curr esc5_curr esc6_curr esc7_curr esc8_curr esc9_curr esc10_curr esc11_curr esc12_curr esc13_curr esc14_curr esc15_curr esc16_curr A Ag0 last DGPS GPS QuickData_MarginCriticalMin QuickData_MarginWarnMin gpsstatus p values closing paint pin placement read refresh Ah BATT_CAPACITY Item QuickData_PackBaselineMah QuickData_PackRestV QuickData_RemainCriticalPct QuickData_RemainWarnPct Remaining Used Value armed battery_usedmah param timestampFrequency alt Altitude AUTO Batt battery_voltage climbrate compid compidcurrent comPort Connected cs
+IDENT_ALLOW="Range QuickData_BackgroundOpacityPct QuickData_RoundedCorners shape km capacity QuickData_OpenAtStart QuickData_CapacityAh QuickData_Cells QuickData_Profile QuickData_Profiles QuickData_InterfaceSizePct QuickData_PackExtraMah QuickData_ExtraLoadW esc1_curr esc2_curr esc3_curr esc4_curr esc5_curr esc6_curr esc7_curr esc8_curr esc9_curr esc10_curr esc11_curr esc12_curr esc13_curr esc14_curr esc15_curr esc16_curr A Ag0 last DGPS GPS QuickData_MarginCriticalMin QuickData_MarginWarnMin gpsstatus p values closing paint pin placement read refresh Ah BATT_CAPACITY Item QuickData_PackBaselineMah QuickData_PackRestV QuickData_RemainCriticalPct QuickData_RemainWarnPct Remaining Used Value armed battery_usedmah param timestampFrequency alt Altitude AUTO Batt battery_voltage climbrate compid compidcurrent comPort Connected cs
 culture Current current Distance DistToHome Error F false faultThreshold g GetLogger
 groundspeed Info lastvalidpacket lat layout lng logEvery LOITER ALTHOLD ALT_HOLD GUIDED STABILIZE m mainType MAVlist
 MissionPlanner.MainV2 Mode mode multiplieralt multiplierdist multiplierspeed options path
 QuickData QuickData_BattCriticalV QuickData_BattWarnV QuickData_Bounds
 QuickData_CurrentAvgSeconds QuickData_CurrentCriticalA QuickData_CurrentWarnA
 QuickData_RefreshHz QuickData_SettingsVersion QuickData_StaleSeconds QuickData_TopMost R RTL s
-settings.ini source Speed state store sysid sysidcurrent true V Warn window workAreas GLITCH glitch prearm QuickData_GpsAccWarnM QuickData_GpsAccCriticalM QuickData_GpsSpeedAccWarnMps QuickData_GpsSpeedAccCriticalMps QuickData_GroundSpeedWarningMps QuickData_GroundSpeedCriticalMps gpsh_acc gpsvel_acc sensors_health sensors_enabled sensors_present seen messages menu snapshot sameColour QuickData_Theme Theme theme Improved Graphite Ocean"
+settings.ini source Speed state store sysid sysidcurrent true V Warn window workAreas GLITCH glitch prearm QuickData_GpsAccWarnM QuickData_GpsAccCriticalM QuickData_GpsSpeedAccWarnMps QuickData_GpsSpeedAccCriticalMps QuickData_GroundSpeedWarningMps QuickData_GroundSpeedCriticalMps gpsh_acc gpsvel_acc sensors_health sensors_enabled sensors_present seen messages menu snapshot sameColour QuickData_Theme Theme theme Improved Graphite Ocean
+Battery Cancel Capacity Default Delete Name New Off Profile profile Save Series series S yellow red form next present"
 
 fail=0
 refs=$(monodis --memberref "$DLL" 2>/dev/null | sed -n 's/.*Resolved: \[\(MissionPlanner[^]]*\|Interfaces\|MAVLink\)\]\(.*\)$/\2/p' | sort -u)
@@ -78,9 +79,13 @@ for bad in "AddMessageFilter" "RemoveMessageFilter" "SetWindowsHookEx" "Register
   if grep -q "$bad" <<< "$all"; then echo "AUDIT FAIL: forbidden API referenced: $bad"; fail=1; fi
 done
 
-# Event subscriptions: only on the plugin's own window, timer and menu item.
+# Event subscriptions: only on the plugin's own windows, timer and menu items. The three control events
+# (Click, TextChanged, SelectedIndexChanged) are for the fields of its battery settings window.
 EVENTS_ALLOW=(
   "System.Windows.Forms.Form.add_FormClosed"
+  "System.Windows.Forms.Control.add_Click"
+  "System.Windows.Forms.Control.add_TextChanged"
+  "System.Windows.Forms.ComboBox.add_SelectedIndexChanged"
   "System.Windows.Forms.Timer.add_Tick"
   "System.Windows.Forms.ToolStripItem.add_Click"
   "System.Windows.Forms.ToolStripItem.remove_Click"

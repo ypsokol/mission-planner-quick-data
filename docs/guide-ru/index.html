@@ -109,16 +109,18 @@ h1{font-size:46px;font-weight:800;letter-spacing:-.5px}
   </div>
   <div class="card" style="position:relative;grid-column:span 2"><h2>⚙️ Настройки в меню ⋯</h2>
    <p style="max-width:560px"><b>Extra load</b> — нагрузка, которую датчик тока не видит: Off, 20, 30, 50, 60, 100 W.</p>
-   <p style="max-width:560px;margin-top:6px"><b>Capacity</b> — ёмкость для расчётов: из параметра BATT_CAPACITY или 100, 110, 120, 122, 125, 128, 130, 135 А·ч.</p>
+   <p style="max-width:560px;margin-top:6px"><b>Battery settings…</b> — окно, где вводят значения батареи: число банок (12S, 14S…), ёмкость (пусто = BATT_CAPACITY), Extra load, жёлтый и красный уровень для напряжения <b>одной банки</b>, тока и скорости. Меняется только после <b>Save</b>.</p>
+   <p style="max-width:560px;margin-top:6px"><b>Profile</b> — готовые наборы этих значений, например «Лето 14S» и «Зима 14S». Создать: Battery settings… → New → имя → Save. Переключить: один клик в меню.</p>
+   <p style="max-width:560px;margin-top:6px"><b>Interface size</b> — размер окна вместе с текстом: 75, 100, 120 %.</p>
    <p style="max-width:560px;margin-top:6px"><b>Background opacity</b> — прозрачность фона окна: 100 % (сплошной), 80, 60, 40, 20, 0 %. Карточки, цифры и значки остаются чёткими, меняется только фон между ними.</p>
-   <div class="menu" style="right:24px;left:auto;top:24px"><div class="mi"><span class="chk">✓</span>From BATT_CAPACITY (128.0 Ah)</div><div class="mi"><span class="chk"></span>100.0 Ah</div><div class="mi"><span class="chk"></span>110.0 Ah</div><div class="mi"><span class="chk"></span>120.0 Ah</div><div class="mi"><span class="chk"></span>122.0 Ah</div><div class="mi"><span class="chk"></span>125.0 Ah</div><div class="mi"><span class="chk"></span>128.0 Ah</div><div class="mi"><span class="chk"></span>130.0 Ah</div><div class="mi"><span class="chk"></span>135.0 Ah</div></div>
+   <div class="menu" style="right:24px;left:auto;top:24px"><div class="mi"><span class="chk"></span>Extra load<span class="ar">▸</span></div><div class="mi on"><span class="chk"></span>Profile<span class="ar">▸</span></div><div class="mi"><span class="chk"></span>Battery settings…</div><div class="sep"></div><div class="mi"><span class="chk"></span>Theme<span class="ar">▸</span></div><div class="mi"><span class="chk"></span>Interface size<span class="ar">▸</span></div><div class="mi"><span class="chk"></span>Background opacity<span class="ar">▸</span></div><div class="mi"><span class="chk"></span>Rounded corners</div></div>
    <div class="note" style="max-width:560px">Галочка — то, что выбрано сейчас. Выбор сразу сохраняется и меняет только расчёты плагина: параметры коптера не меняются.</div>
   </div>
   <div class="card"><h2>✅ Перед вылетом</h2><ul>
    <li>Точка вверху окна зелёная</li>
    <li>GPS зелёный, строка точности серая</li>
    <li>BATTERY около 100 %</li>
-   <li>В ⋯ → Capacity выбрана нужная ёмкость</li>
+   <li>В ⋯ → Profile выбрана нужная батарея</li>
    <li>Режим — тот, который нужен</li></ul></div>
   <div class="card"><h2>✈️ В полёте</h2><ul>
    <li><b>TIME LEFT</b> жёлтый — думайте о возврате, красный — <b>домой</b></li>
@@ -130,9 +132,9 @@ h1{font-size:46px;font-weight:800;letter-spacing:-.5px}
 
 <div class="warn"><div class="ic">⚠️</div><div>
  <h3>Важно: правильная ёмкость батареи</h3>
- <p>Проценты, время и RANGE считаются от параметра <b>BATT_CAPACITY</b> или от ёмкости, выбранной в меню <b>⋯ → Capacity</b>. Неверная ёмкость — неверные цифры.<br>
+ <p>Проценты, время и RANGE считаются от параметра <b>BATT_CAPACITY</b> или от ёмкости, введённой в <b>⋯ → Battery settings…</b>. Неверная ёмкость — неверные цифры.<br>
  Обычно: <span class="cap">128000</span> мА·ч &nbsp;•&nbsp; Зимой лучше: <span class="cap">120000</span> мА·ч — на холоде батарея отдаёт меньше.<br>
- Проще: <b>⋯ → Capacity</b> в окне плагина — меняет только расчёты плагина, параметр коптера не трогает.</p>
+ Проще: <b>⋯ → Battery settings… → Capacity</b> в окне плагина — меняет только расчёты плагина, параметр коптера не трогает.</p>
 </div></div>
 
 <div class="states">

@@ -11,8 +11,8 @@ behaves.
 
 1. Read at a glance, in flight, at arm's length: big values, small labels, nothing decorative.
 2. **Colour means something.** Green / yellow / red are statuses of a value, nowhere else.
-3. Nothing moves or changes size because a value changed. Text size depends on Windows scaling only,
-   never on the window size.
+3. Nothing moves or changes size because a value changed. Text size depends on Windows scaling and the
+   Interface size choice only, never on the window size.
 4. Honest numbers: unknown is `--`, old data is grey, an uncertain value says so (`OVER 327 A`).
 5. No per-frame allocations; cache what does not change; repaint only changed rows.
 6. Show the design first (rendered by the real renderer, with a small preview); build after "Build".
@@ -462,7 +462,7 @@ the same renderer instance (probe a background pixel before and after).
 ## 5. Layout and type
 
 Everything is computed from one layout object (`WindowLayout`) at 96 DPI and scaled by the monitor scale.
-The window may grow; text never grows with it (text size = DPI scale only). Minimum size = the design size.
+The window may grow; text never grows with it (text size = DPI scale × Interface size). Minimum size = the design size.
 
 | Item | 96 DPI | Item | 96 DPI |
 |---|---|---|---|
@@ -488,7 +488,7 @@ once per shape (digits as `0`), shrink to fit in 0.5 px steps down to 9 px, neve
   an optional tick for a threshold.
 - **Mode card:** one flat colour per mode family (an accent family may use a two-colour gradient); white text.
 - **Status strip:** the whole strip takes the status colour; dark text on yellow, white on the others.
-- **Footer:** plain text on the window background, no bar or line; vehicle id left, update rate or "No data 12 s" right; confirmations ("Pack reset") in green for a few seconds.
+- **Footer:** plain text on the window background, no bar or line; vehicle id left, update rate or "No data 12 s" right; confirmations ("Pack reset") in green for a few seconds; "Not saved" in yellow while the settings file cannot be written.
 - **States:** live (full colour), stale (values stay, everything grey), lost / never connected (grey, footer says so).
   Each component is previewed in all three before a design is approved.
 
@@ -519,6 +519,12 @@ Stroke about 1.5 units with round caps, anti-aliased, outline icons in the value
 - **Menu:** the visible ⋯ button is the reliable way in (right-click fails on some PCs). A choice writes only its own
   key, never the whole settings file, and applies at once. Ticks show the current choice; a value typed in the
   settings file appears as an extra ticked line.
+- **Interface size:** 75 / 100 / 120 %, multiplied into the one DPI scale, so layout, fonts, corners and size limits follow
+  without extra code. The window keeps its docked side; a size that does not fit on the screen is grey.
+- **Settings window** (only for values that must be typed): a small tool window in the theme's colours, sized by its font. It takes the
+  keyboard, the main window never does. `Show()`, never `ShowDialog()` (modal blocks Mission Planner in flight), no owner, one at a
+  time, closed with the main window. Edits a copy; only Save applies; a wrong value is named in plain words and not saved. Accepts
+  a dot or a comma. Every handler runs through the main window's guard.
 - **Settings:** the plugin's own file only; every key prefixed with the plugin's name; invalid values are ignored
   (defaults), a warning/critical pair in the wrong order falls back to both defaults.
 - **Stale and lost:** keep the last values greyed; never show dashes for data that existed.

@@ -23,6 +23,7 @@ namespace QuickData.Plugin
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly List<string> _commentsAndUnknown = new List<string>();
         private bool _readFailed; // the file exists but could not be read: keep it as it is
+        private volatile bool _saveFailed; // set on the writer thread, read on the UI thread
 
         public FileSettingsStore(string path)
         {
@@ -140,6 +141,9 @@ namespace QuickData.Plugin
         }
 
         public string Path { get; }
+
+        /// <summary>The newest values are not on the disk: the last write failed, or the file could not be read and is left alone.</summary>
+        internal bool SaveFailed => _saveFailed;
 
         public string? Read(string key) => _values.TryGetValue(key, out string? v) ? v : null;
 
@@ -307,11 +311,13 @@ namespace QuickData.Plugin
                     }
 
                     _writtenVersion = version;
+                    _saveFailed = false;
                 }
 #pragma warning disable CA1031 // settings must never break the window or Mission Planner
                 catch (Exception ex)
 #pragma warning restore CA1031
                 {
+                    _saveFailed = true;
                     Log.Warn("could not write " + Path, ex);
                 }
             }
@@ -375,6 +381,7 @@ namespace QuickData.Plugin
                 _values.Clear();
                 _commentsAndUnknown.Clear();
                 _readFailed = true;
+                _saveFailed = true;
             }
         }
 

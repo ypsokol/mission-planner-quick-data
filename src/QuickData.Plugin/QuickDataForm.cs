@@ -191,6 +191,11 @@ namespace QuickData.Plugin
                 {
                     next = next.WithFooterRight(PackResetText, Tone.Good);
                 }
+                else if (link == LinkState.Ok && _store is FileSettingsStore { SaveFailed: true })
+                {
+                    next = next.WithFooterRight(NotSavedText, Tone.Warning); // until a write works again; the log has the cause
+                }
+
                 if (_faults.RecordSuccess() == FaultAction.LogRecovery)
                 {
                     Log.Info("telemetry reading recovered");
@@ -283,6 +288,7 @@ namespace QuickData.Plugin
             if (disposing)
             {
                 _timer.Dispose();
+                _batterySettings?.Dispose();
                 DisposeLayered();
                 _renderer.Dispose();
                 if (_menuUsed)

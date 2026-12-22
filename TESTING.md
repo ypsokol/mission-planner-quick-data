@@ -2,7 +2,7 @@
 
 ## Automated
 
-`./build-offline.sh` (or `dotnet test` on Windows) runs 862 tests (632 core, 230 plugin; counted with `dotnet test` on Windows), the
+`./build-offline.sh` (or `dotnet test` on Windows) runs 910 tests (649 core, 261 plugin; counted with `dotnet test` on Windows), the
 read-only audit, the end-to-end check and the side-by-side check. `--quick` skips the few long
 soak tests (`[Category("Long")]`).
 
@@ -14,7 +14,9 @@ soak tests (`[Category("Long")]`).
 | Current | higher of battery and ESC total; frozen ESC totals ignored; OVER 327 A tag after 1 s, gone 5 s after, logged per episode; the stale screen keeps the last combined value |
 | Range | energy per km over the last 0.5 km while moving ≥ 3 m/s; headwind in after 0.5 km; to 5 % left; hovering keeps it; this flight only, nothing carried over or saved; held 3 s through an invalid reading; counts down by distance flown; harder flying followed within seconds; 0 at the reserve, never negative; `--` disarmed; uses the chosen capacity |
 | Smoothing | Time left counts down with no lag, noise reduced to a few seconds, bad news fast, good news slow; Manual ETA catches up within 7 s (faster) / 5 s (slower); held through a short turn |
-| Window | drawing (pixel checks of colours, tag, labels, the Used row fitting at the default size), partial repaints equal full repaints pixel for pixel, hit-testing, ⋯ menu by a real click (Extra load and Capacity ticks, a typed value as an extra line, also with 6 presets, each choice writes only its key and changes the maths), focus never taken, DPI and resize storms |
+| Window | drawing (pixel checks of colours, tag, labels, the Used row fitting at the default size), partial repaints equal full repaints pixel for pixel, hit-testing, ⋯ menu by a real click (Extra load, Profile and Interface size ticks, a typed value as an extra line, each choice used at once), focus never taken, DPI and resize storms |
+| Battery settings | cell volts × series = pack volts and colours, also after a restart; every wrong value named and not saved; dot or comma; New, rename, switch, Delete only on Save; Cancel changes nothing; damaged saved profiles skipped, the others kept; one window, not modal, not owned, closed with the main window; a fault while saving keeps it open; Save without edits changes no value; a full list loses no profile; randomly damaged text never throws; 150 openings without a leak; never shown away from its place |
+| Interface size | 75 and 120 %: size, docked side, top row on the screen, the same after a restart, the Used row fits, partial repaints equal full ones, also see-through, rounded and enlarged; a size that does not fit is not offered and not used at start |
 | Robustness | fault injection at every entry point, random and hostile data for a simulated day at 10 Hz with no fault and no growth, 300 open/close cycles without leaks, clock jumps |
 | Settings | validation and fallbacks, nothing written but window and pack state, background saves never left behind (test hook at the exact moment), reopening reads the newest state, a stuck disk is bounded |
 
@@ -77,7 +79,7 @@ Start: **Simulation** tab → Multirotor → Stable. Wait for the vehicle to con
 | 27 | Close Mission Planner with the window open | Clean exit, no QuickData errors in the log |
 | 28 | Replay a tlog | Window follows the playback |
 | 29 | ⋯ → Extra load → 20 W, then Off | Tick moves; Used grows slower / stops growing on the ground; settings file has `QuickData_ExtraLoadW=20`, then `0` |
-| 30 | ⋯ → Capacity (100 … 135 Ah listed, including 122 and 125) → 120.0 Ah, then From BATT_CAPACITY | Used shows `120.0 / …` and Battery % changes; back to the parameter value; `BATT_CAPACITY` on the copter unchanged |
+| 30 | ⋯ → Battery settings… → Capacity 120, Save; then empty, Save | Used shows `120.0 / …` and Battery % changes; back to the parameter value; `BATT_CAPACITY` on the copter unchanged |
 | 31 | Fly over 1 km in a straight line, then RTL | Range appears after 200 m, runs to 5 % left (not 20 %), falls about 1 km per km flown in steady flight; `--` after disarm; next flight again `--` for the first 200 m |
 | 32 | Window open, close Mission Planner, start it again | Window opens by itself while Mission Planner loads, at its place; log `was open when Mission Planner closed: opening` |
 | 33 | Close the window with ✕, restart Mission Planner | Window stays closed; open it from the map menu |
@@ -86,3 +88,7 @@ Start: **Simulation** tab → Multirotor → Stable. Wait for the vehicle to con
 | 36 | At 20 % opacity, take a zoomed photo of the footer text and the link dot | Ask: is there a thin rim of the background colour round the letters and the dot (expected, see README)? Is it acceptable? |
 | 37 | At 40 % opacity: move, resize, change Theme, tick Rounded corners, then turn the monitor scale to 150 % | Window follows; no flicker; no black box; rounded corners still cut; no QuickData error in the log |
 | 38 | Look at the top row and the footer in every theme | No bar and no line under the icons or above the footer; icons bare, a tile only under the mouse, ✕ red under the mouse; dot and footer texts clear of the corners |
+| 39 | Connected: ⋯ → Battery settings…, type values, watch Mission Planner; Cancel | Mission Planner and the window keep updating while it is open; after closing, Mission Planner has the keyboard again after a click at most |
+| 40 | New profile "Test 12S", 12S, cell 3.50 / 3.42, Save; ⋯ → Profile → the other one | Voltage colour follows at once (yellow under 42.00 V, red under 41.04 V); tick moves; both profiles still there after a restart |
+| 41 | Leave Battery settings open and close Mission Planner | Clean exit, no window left, no QuickData errors in the log |
+| 42 | ⋯ → Interface size → 75 %, 120 %, 100 %, window docked right; also at 40 % opacity and with rounded corners | Stays docked, texts sharp and inside their cards, ⋯ reachable; the same after a restart |

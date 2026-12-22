@@ -109,10 +109,20 @@ namespace QuickData.Core
 
         /// <summary>Config key: capacity used instead of BATT_CAPACITY, Ah (0 or missing: BATT_CAPACITY).</summary>
         public const string KeyCapacity = Prefix + "CapacityAh";
-        /// <summary>Config key: capacities offered in the menu, Ah, comma separated.</summary>
-        public const string KeyCapacityPresets = Prefix + "CapacityPresetsAh";
-        /// <summary>Default capacity presets, Ah.</summary>
-        public const string DefaultCapacityPresets = "100,110,120,122,125,128,130,135";
+
+        /// <summary>Config key: battery cells in series; only turns the cell voltages of the settings window into pack volts.</summary>
+        public const string KeyCells = Prefix + "Cells";
+        /// <summary>Default cells in series.</summary>
+        public const int DefaultCells = 14;
+        /// <summary>Most cells in series offered.</summary>
+        public const int MaxCells = 30;
+        /// <summary>Config key: name of the battery profile in use.</summary>
+        public const string KeyProfile = Prefix + "Profile";
+        /// <summary>Config key: every saved battery profile (see <see cref="BatteryProfile.FormatAll"/>).</summary>
+        public const string KeyProfiles = Prefix + "Profiles";
+
+        /// <summary>Config key: interface size, percent of the design size (default 100).</summary>
+        public const string KeyInterfaceSize = Prefix + "InterfaceSizePct";
 
         /// <summary>Config key: how opaque the window background is, percent (0–100; default 100 = solid). Cards and text stay solid.</summary>
         public const string KeyBackgroundOpacity = Prefix + "BackgroundOpacityPct";
@@ -183,6 +193,20 @@ namespace QuickData.Core
         /// <summary>Default refresh rate.</summary>
         public const int DefaultRefreshHz = 10;
 
+        // Largest values accepted, wherever a value comes from: the settings file, the menu or the battery settings window.
+        /// <summary>Largest capacity, Ah.</summary>
+        public const double MaxCapacityAh = 2000;
+        /// <summary>Largest extra load, watts.</summary>
+        public const double MaxExtraLoadW = 2000;
+        /// <summary>Largest current limit, amps (the smallest is 1).</summary>
+        public const double MaxCurrentA = 5000;
+        /// <summary>Largest ground speed limit, m/s (the smallest is 1).</summary>
+        public const double MaxGroundSpeedMps = 200;
+        /// <summary>Smallest interface size, percent.</summary>
+        public const int MinInterfaceSizePct = 50;
+        /// <summary>Largest interface size, percent.</summary>
+        public const int MaxInterfaceSizePct = 200;
+
         /// <summary>Red when voltage is strictly below this.</summary>
         public double BatteryCriticalV { get; set; } = DefaultCriticalV;
         /// <summary>Yellow when voltage is strictly below this (and not red).</summary>
@@ -230,13 +254,18 @@ namespace QuickData.Core
         public double PackExtraMah { get; set; }
         /// <summary>Capacity used instead of BATT_CAPACITY, Ah; 0 = BATT_CAPACITY.</summary>
         public double CapacityAh { get; set; }
-        /// <summary>Capacities offered in the menu, Ah (1–2000, up to 8).</summary>
-        public System.Collections.Generic.IReadOnlyList<double> CapacityPresetsAh { get; set; } = new[] { 100.0, 110.0, 120.0, 122.0, 125.0, 128.0, 130.0, 135.0 };
+        /// <summary>Battery cells in series, 1–30.</summary>
+        public int Cells { get; set; } = DefaultCells;
+        /// <summary>Name of the battery profile in use; null when none was saved yet.</summary>
+        public string? ProfileName { get; set; }
         /// <summary>Unmeasured load added to Used while data is live, watts (0–2000; 0 = off).</summary>
         public double ExtraLoadW { get; set; } = DefaultExtraLoadW;
 
         /// <summary>Opacity of the window background, percent: 100 solid, 0 clear (⋯ menu; the cards and text stay solid).</summary>
         public int BackgroundOpacityPct { get; set; } = 100;
+
+        /// <summary>Interface size, percent: scales the whole window, texts included (⋯ menu).</summary>
+        public int InterfaceSizePct { get; set; } = 100;
 
         /// <summary>Round the window's corners (⋯ menu).</summary>
         public bool RoundedCorners { get; set; }
@@ -268,7 +297,7 @@ namespace QuickData.Core
                 o.BatteryWarningV = warn;
             }
 
-            if (ReadOrdered(store, KeyCurrentWarning, DefaultCurrentWarningA, KeyCurrentCritical, DefaultCurrentCriticalA, 1, 5000, out double cWarn, out double cCrit))
+            if (ReadOrdered(store, KeyCurrentWarning, DefaultCurrentWarningA, KeyCurrentCritical, DefaultCurrentCriticalA, 1, MaxCurrentA, out double cWarn, out double cCrit))
             {
                 o.CurrentWarningA = cWarn;
                 o.CurrentCriticalA = cCrit;
@@ -288,6 +317,7 @@ namespace QuickData.Core
             o.OpenAtStart = ReadBool(store, KeyOpenAtStart, false);
             o.RoundedCorners = ReadBool(store, KeyRoundedCorners, false);
             o.BackgroundOpacityPct = (int)Math.Round(ReadDouble(store, KeyBackgroundOpacity, 100, 0, 100));
+            o.InterfaceSizePct = (int)Math.Round(ReadDouble(store, KeyInterfaceSize, 100, MinInterfaceSizePct, MaxInterfaceSizePct));
             o.Bounds = ParseBounds(store.Read(KeyBounds));
             if (ReadOrdered(store, KeyRemainCritical, DefaultRemainCriticalPct, KeyRemainWarning, DefaultRemainWarningPct, 0, 100, out double rCrit, out double rWarn))
             {
@@ -313,7 +343,7 @@ namespace QuickData.Core
                 o.GpsSpeedAccCriticalMps = vCrit;
             }
 
-            if (ReadOrdered(store, KeyGroundSpeedWarning, DefaultGroundSpeedWarningMps, KeyGroundSpeedCritical, DefaultGroundSpeedCriticalMps, 1, 200, out double sWarn, out double sCrit))
+            if (ReadOrdered(store, KeyGroundSpeedWarning, DefaultGroundSpeedWarningMps, KeyGroundSpeedCritical, DefaultGroundSpeedCriticalMps, 1, MaxGroundSpeedMps, out double sWarn, out double sCrit))
             {
                 o.GroundSpeedWarningMps = sWarn;
                 o.GroundSpeedCriticalMps = sCrit;
@@ -321,29 +351,16 @@ namespace QuickData.Core
             o.PackBaselineMah = ReadDouble(store, KeyPackBaseline, 0, 0, 1e9);
             o.PackReferenceV = ReadDouble(store, KeyPackReference, double.NaN, 1, 1000);
             o.PackExtraMah = ReadDouble(store, KeyPackExtra, 0, 0, 1e7);
-            o.ExtraLoadW = ReadDouble(store, KeyExtraLoad, DefaultExtraLoadW, 0, 2000);
-            o.CapacityAh = ReadDouble(store, KeyCapacity, 0, 0, 2000);
+            o.ExtraLoadW = ReadDouble(store, KeyExtraLoad, DefaultExtraLoadW, 0, MaxExtraLoadW);
+            o.CapacityAh = ReadDouble(store, KeyCapacity, 0, 0, MaxCapacityAh);
+            o.Cells = (int)Math.Round(ReadDouble(store, KeyCells, DefaultCells, 1, MaxCells));
+            string? profile = store.Read(KeyProfile)?.Trim();
+            o.ProfileName = string.IsNullOrEmpty(profile) ? null : profile;
             string? theme = store.Read(KeyTheme)?.Trim();
             o.ThemeName = string.IsNullOrEmpty(theme) ? null : theme;
-            o.CapacityPresetsAh = ParsePresets(store.Read(KeyCapacityPresets) ?? DefaultCapacityPresets);
 
             o.BoundsFromOlderLayout = o.Bounds != null && !(int.TryParse(version?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int v) && (v == 3 || v >= 5));
             return o;
-        }
-
-        /// <summary>Capacity presets from "100,110,120": 1–2000 Ah, at most 8, invalid entries skipped.</summary>
-        public static System.Collections.Generic.IReadOnlyList<double> ParsePresets(string? text)
-        {
-            var list = new System.Collections.Generic.List<double>();
-            foreach (string part in (text ?? string.Empty).Split(','))
-            {
-                if (double.TryParse(part.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= 1 && v <= 2000 && !list.Contains(v) && list.Count < 8)
-                {
-                    list.Add(v);
-                }
-            }
-
-            return list;
         }
 
         /// <summary>Writes whether the window opens at start: only this key.</summary>
